@@ -141,7 +141,6 @@
     @page{ margin:12mm; }
   }
 </style>
-
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
@@ -228,7 +227,7 @@ function renderResultadosBusqueda(){
   return `<div style="position:absolute; z-index:50; background:var(--surface2); border:1px solid var(--border); border-radius:8px; margin-top:4px; overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,.4);">${items}</div>`;
 }
 
-function randomCode(){ return String(Math.floor(10000000 + Math.random()*90000000)); }
+function randomCode(){ return String(Math.floor(1000 + Math.random()*9000)); }
 function codigoUnico(){
   let c;
   const usados = (state ? state.empleados.map(e=>e.codigo) : []);
@@ -343,11 +342,14 @@ function normalizarEstado(){
   if(state.config.passwordAdmin===undefined) state.config.passwordAdmin='';
   if(state.config.mostrarVacacionesEmpleados===undefined) state.config.mostrarVacacionesEmpleados=false;
   if(state.config.diasLaborablesEsperados===undefined) state.config.diasLaborablesEsperados=232;
+  if(!state.config.proxAcceso) state.config.proxAcceso = 1;
   if(!state.nextSolId) state.nextSolId = 1;
   if(!state.empleados.some(e=>!e.salaId)) sembrarSustitutoInicial(state);
 }
 
-// ── Firebase ──────────────────────────────────────
+// ============================================================
+//  FIREBASE (Realtime Database + Authentication)
+// ============================================================
 const firebaseConfig = {
   apiKey: "AIzaSyA9OMOHH9R0tgkaBrjF_jfwSxEWYimflvY",
   authDomain: "turnos-vacaciones-2e97d.firebaseapp.com",
@@ -357,20 +359,360 @@ const firebaseConfig = {
   messagingSenderId: "337703113289",
   appId: "1:337703113289:web:91b3739ef17687b3006598"
 };
-const fbApp = firebase.initializeApp(firebaseConfig);
-const fbAuth = firebase.auth();
-const fbDB   = firebase.database();
+const fbOk = (typeof firebase !== 'undefined');
+let fbAuth = null, fbDB = null, fbSecundaria = null;
+if(fbOk){ firebase.initializeApp(firebaseConfig); fbAuth = firebase.auth(); fbDB = firebase.database(); }
+const DOMINIO_ACCESOS = 'turnos-calendario.com';
 
-async function loadState(){
-  try{
-    const snap = await fbDB.ref('app/state').get();
-    if(snap.exists()){ state = snap.val(); normalizarEstado(); return; }
-  }catch(e){ console.error('Error cargando', e); }
-  state = seedState(); sembrarSustitutoInicial(state); await saveState();
+let estadoVersion = 0;
+let colaGuardado = Promise.resolve();
+let conflictoGuardado = false;
+const publicadas = {};
+let ultimoUidProcesado = null;
+let ultimoEmailLogin = '';
+
+// Segunda conexión que solo sirve para crear cuentas sin cerrar la sesión del administrador
+function authSecundaria(){
+  if(!fbSecundaria) fbSecundaria = firebase.initializeApp(firebaseConfig, 'secundaria');
+  return fbSecundaria.auth();
+}
+
+function mensajeErrorAuth(e, esCodigo){
+  const c = e && e.code;
+  if(c==='auth/too-many-requests') return 'Demasiados intentos fallidos. Espera unos minutos y vuelve a probar.';
+  if(c==='auth/network-request-failed') return 'No hay conexión con el servidor. Revisa tu internet.';
+  if(c==='auth/email-already-in-use') return 'Ese email ya está registrado.';
+  if(c==='auth/weak-password') return 'La contraseña es demasiado corta (mínimo 6 caracteres).';
+  if(c==='auth/invalid-email') return esCodigo ? 'Código incorrecto.' : 'El email no es válido.';
+  if(['auth/wrong-password','auth/invalid-credential','auth/user-not-found','auth/invalid-login-credentials'].includes(c)){
+    return esCodigo ? 'Código incorrecto.' : 'Email o contraseña incorrectos.';
+  }
+  return 'Error: '+((e && e.message) || e);
+}
+
+function digitosAleatorios(n){
+  let s = '';
+  const c = (typeof window !== 'undefined' && window.crypto && window.crypto.getRandomValues) ? window.crypto : null;
+  while(s.length < n){
+    if(c){ const a = new Uint8Array(1); c.getRandomValues(a); if(a[0] < 250) s += String(a[0] % 10); }
+    else s += String(Math.floor(Math.random()*10));
+  }
+  return s;
+}
+
+// ---------- Guardado del estado (solo administradores) ----------
+function sanitizarParaGuardar(){
+  const copia = JSON.parse(JSON.stringify(state));
+  delete copia.administradores;
+  if(copia.config) copia.config.passwordAdmin = '';
+  return copia;
 }
 async function saveState(){
-  try{ await fbDB.ref('app/state').set(state); }
-  catch(e){ console.error('Error guardando', e); }
+  if(!session || session.role !== 'admin' || !state || !fbOk) return;
+  colaGuardado = colaGuardado.then(()=>guardarEstadoReal()).catch(e=>{ console.error(e); });
+  return colaGuardado;
+}
+async function guardarEstadoReal(){
+  if(conflictoGuardado) return;
+  const data = JSON.stringify(sanitizarParaGuardar());
+  try{
+    const res = await fbDB.ref('estado').transaction(cur=>{
+      if(cur && cur.v !== estadoVersion) return;      // otro administrador guardó antes: no pisamos su trabajo
+      return { v:(cur ? cur.v : 0) + 1, data };
+    }, undefined, false);
+    if(!res.committed){ conflictoGuardado = true; render(); return; }
+    estadoVersion = res.snapshot.val().v;
+    await publicarProyecciones();
+  }catch(e){
+    console.error('Error guardando', e);
+    showToast('⚠ No se pudo guardar: '+((e && e.message) || e));
+  }
+}
+function bannerConflicto(){
+  if(!conflictoGuardado) return '';
+  return `<div class="warn-box" style="margin-bottom:16px;">⚠ Otro administrador ha guardado cambios mientras trabajabas. Para no pisar su trabajo no se ha guardado lo último que hiciste. Recarga la página y repite ese cambio. <button class="primary" onclick="location.reload()" style="margin-left:8px;">Recargar</button></div>`;
+}
+
+// ---------- Lo que ve cada empleado (sin datos de nadie más) ----------
+function proyeccionEmpleado(emp){
+  const sala = emp.salaId ? salaById(emp.salaId) : null;
+  const pl = plantillaById(emp.turnoId) || state.plantillasTurno[0];
+  const sols = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.estado==='aprobada').map(s=>({
+    id:s.id, empleadoId:s.empleadoId, tipo:s.tipo, fechaInicio:s.fechaInicio, fechaFin:s.fechaFin||null,
+    estado:'aprobada', sustitutoId:s.sustitutoId||null, coberturaTipo:s.coberturaTipo||null
+  }));
+  const coberturas = state.solicitudes.filter(s=>s.estado==='aprobada' && s.sustitutoId===emp.id).map(s=>{
+    const cub = empleadoById(s.empleadoId); if(!cub) return null;
+    const plc = plantillaById(cub.turnoId) || state.plantillasTurno[0];
+    return { desde:s.fechaInicio, hasta:s.fechaFin||null, cubre:cub.nombre, sala:salaNombre(cub.salaId), sec:plc.secuencia, ancla:plc.anchorDate };
+  }).filter(Boolean);
+  const subs = {};
+  sols.forEach(s=>{ if(s.sustitutoId){ const sub = empleadoById(s.sustitutoId); if(sub) subs[sub.id] = { id:sub.id, nombre:sub.nombre }; } });
+  return JSON.stringify({
+    v:1,
+    emp:{ id:emp.id, nombre:emp.nombre, salaId:emp.salaId||null, turnoId:pl.id },
+    sala: sala ? { id:sala.id, nombre:sala.nombre } : null,
+    plantilla:{ id:pl.id, nombre:pl.nombre, secuencia:pl.secuencia, anchorDate:pl.anchorDate },
+    solicitudes:sols, sustitutos:Object.values(subs), coberturas,
+    periodosPermitidos: state.periodosPermitidos || [],
+    puntosPreferencia: state.config.puntosPreferencia,
+    mostrarVacacionesEmpleados: !!state.config.mostrarVacacionesEmpleados
+  });
+}
+async function publicarProyecciones(){
+  const updates = {};
+  const ids = new Set();
+  state.empleados.forEach(emp=>{
+    ids.add(emp.id);
+    const p = proyeccionEmpleado(emp);
+    if(publicadas[emp.id] !== p) updates['publico/'+emp.id] = p;
+  });
+  Object.keys(publicadas).forEach(id=>{ if(!ids.has(id)) updates['publico/'+id] = null; });
+  const claves = Object.keys(updates);
+  if(claves.length === 0) return;
+  await fbDB.ref().update(updates);
+  claves.forEach(k=>{ const id = k.split('/')[1]; if(updates[k] === null) delete publicadas[id]; else publicadas[id] = updates[k]; });
+}
+function construirEstadoEmpleado(pub, prefs){
+  const emp = Object.assign({ preferencias:prefs, bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }, pub.emp);
+  const subs = (pub.sustitutos||[]).map(s=>({ id:s.id, nombre:s.nombre, salaId:null, turnoId:emp.turnoId, preferencias:[], bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }));
+  return {
+    salas: pub.sala ? [{ id:pub.sala.id, nombre:pub.sala.nombre, miembros:[emp.id] }] : [],
+    empleados:[emp, ...subs],
+    plantillasTurno:[pub.plantilla],
+    solicitudes: pub.solicitudes || [],
+    coberturas: pub.coberturas || [],
+    compensaciones:[], festivos:[], historial:[], administradores:[],
+    periodosPermitidos: pub.periodosPermitidos || [],
+    config:{ pesoAntiguedad:10, penalizacionRepeticion:15, puntosPreferencia: pub.puntosPreferencia || [20,15,10,5,3,1],
+             passwordAdmin:'', mostrarVacacionesEmpleados: !!pub.mostrarVacacionesEmpleados, diasLaborablesEsperados:232 },
+    nextSolId:1
+  };
+}
+
+// ---------- Entrada y salida ----------
+async function resolverUsuario(user){
+  document.getElementById('root').innerHTML = '<div style="padding:40px;color:#8b93a0;">Cargando…</div>';
+  try{
+    const ref = fbDB.ref('usuarios/'+user.uid);
+    let snap = await ref.get();
+    if(!snap.exists()){
+      // Posible primer acceso de un administrador: las reglas solo lo permiten a los emails autorizados
+      try{
+        await ref.set({ rol:'admin', nombre:(user.email||'').split('@')[0], email:user.email });
+        snap = await ref.get();
+      }catch(e){ /* sin permiso: no es administrador */ }
+    }
+    if(!snap.exists()){
+      await fbAuth.signOut();
+      loginError = 'Esta cuenta no tiene acceso a la aplicación.'; render(); return;
+    }
+    const u = snap.val();
+    if(u.rol === 'admin') await entrarComoAdmin(user, u);
+    else if(u.rol === 'empleado') await entrarComoEmpleado(user, u);
+    else { await fbAuth.signOut(); loginError = 'Esta cuenta no tiene permisos.'; render(); }
+  }catch(e){
+    console.error(e);
+    try{ await fbAuth.signOut(); }catch(_){}
+    loginError = 'No se pudo entrar: '+((e && e.message) || e);
+    session = { role:null, empleadoId:null, adminNombre:null };
+    render();
+  }
+}
+async function entrarComoAdmin(user, u){
+  const snap = await fbDB.ref('estado').get();
+  let primeraVez = false;
+  if(snap.exists()){
+    const e = snap.val();
+    state = JSON.parse(e.data); estadoVersion = e.v || 0;
+  } else {
+    state = seedState(); sembrarSustitutoInicial(state); estadoVersion = 0; primeraVez = true;
+  }
+  normalizarEstado();
+  const ps = await fbDB.ref('preferencias').get();
+  if(ps.exists()){
+    ps.forEach(child=>{
+      const emp = state.empleados.find(x=>x.id===child.key);
+      if(emp){ try{ emp.preferencias = JSON.parse(child.val()); }catch(err){} }
+    });
+  }
+  session = { role:'admin', empleadoId:null, adminNombre: u.nombre || user.email || 'Administración' };
+  activeTab = 'resumen'; loginError = ''; loginModo = null; conflictoGuardado = false;
+  if(primeraVez) await saveState();
+  render();
+  suscribirPreferencias();
+}
+async function entrarComoEmpleado(user, u){
+  const [pubSnap, prefSnap] = await Promise.all([ fbDB.ref('publico/'+u.empleadoId).get(), fbDB.ref('preferencias/'+u.empleadoId).get() ]);
+  if(!pubSnap.exists()){
+    await fbAuth.signOut();
+    loginError = 'Todavía no hay datos preparados para ti. Habla con administración.'; render(); return;
+  }
+  const pub = JSON.parse(pubSnap.val());
+  let prefs = [];
+  if(prefSnap.exists()){ try{ prefs = JSON.parse(prefSnap.val()); }catch(e){} }
+  state = construirEstadoEmpleado(pub, prefs);
+  session = { role:'empleado', empleadoId:u.empleadoId, adminNombre:null };
+  activeTab = 'mispreferencias'; loginError = ''; loginModo = null;
+  render();
+}
+async function cerrarSesion(){
+  try{ fbDB.ref('preferencias').off(); }catch(e){}
+  try{ await fbAuth.signOut(); }catch(e){}
+  state = null; session = { role:null, empleadoId:null, adminNombre:null };
+  loginModo = null; loginError = ''; borradorPendiente = false; resultadoAutoAsignacion = null;
+  estadoVersion = 0; conflictoGuardado = false; ultimoUidProcesado = null;
+  Object.keys(publicadas).forEach(k=>delete publicadas[k]);
+  render();
+}
+function suscribirPreferencias(){
+  try{ fbDB.ref('preferencias').off(); }catch(e){}
+  fbDB.ref('preferencias').on('value', snap=>{
+    if(!session || session.role !== 'admin' || !state) return;
+    let cambios = 0;
+    snap.forEach(child=>{
+      const emp = state.empleados.find(e=>e.id===child.key);
+      if(!emp) return;
+      let arr; try{ arr = JSON.parse(child.val()); }catch(err){ return; }
+      if(JSON.stringify(arr) !== JSON.stringify(emp.preferencias)){ emp.preferencias = arr; cambios++; }
+    });
+    if(cambios > 0){
+      showToast(cambios+' empleado(s) han actualizado sus preferencias');
+      const hayModal = modalCobertura || modalPuntosExtra || modalConfirmacion || modalFinBaja;
+      if((activeTab==='asignacion' || activeTab==='resumen') && !hayModal) render();
+    }
+  });
+}
+
+// ---------- Accesos de empleados (los crea el administrador desde la app) ----------
+function emailDeAcceso(codigo){ return 'a'+codigo.slice(0,3)+'@'+DOMINIO_ACCESOS; }
+async function crearAcceso(emp){
+  const sec = authSecundaria();
+  let intentos = 0;
+  while(true){
+    const n = state.config.proxAcceso || 1;
+    if(n > 999) throw new Error('Se agotaron los identificadores de acceso.');
+    const idAcc = String(n).padStart(3,'0');
+    const codigo = idAcc + digitosAleatorios(7);
+    state.config.proxAcceso = n + 1;
+    try{
+      const cred = await sec.createUserWithEmailAndPassword(emailDeAcceso(codigo), codigo);
+      const uid = cred.user.uid;
+      await sec.signOut();
+      await fbDB.ref('usuarios/'+uid).set({ rol:'empleado', empleadoId:emp.id, email:emailDeAcceso(codigo) });
+      const anterior = emp.accesoUid;
+      emp.accesoUid = uid; emp.accesoCodigo = codigo;
+      if(anterior){ try{ await fbDB.ref('usuarios/'+anterior).remove(); }catch(e){} }
+      return codigo;
+    }catch(e){
+      if(e && e.code === 'auth/email-already-in-use' && ++intentos < 5) continue;
+      throw e;
+    }
+  }
+}
+async function crearAccesosQueFaltan(){
+  const pendientes = state.empleados.filter(e=>!e.accesoCodigo);
+  let hechos = 0;
+  for(const emp of pendientes){
+    try{ await crearAcceso(emp); hechos++; showToast('Creando accesos… '+hechos+'/'+pendientes.length); }
+    catch(e){ showToast('⚠ '+emp.nombre+': '+mensajeErrorAuth(e)); break; }
+  }
+  if(hechos){ registrarHistorial('Creó '+hechos+' acceso(s) de empleado'); await saveState(); }
+  render();
+}
+async function accionCrearAcceso(empId, regenerar){
+  const emp = empleadoById(empId);
+  try{
+    await crearAcceso(emp);
+    registrarHistorial((regenerar ? 'Generó un código nuevo para ' : 'Creó el acceso de ')+emp.nombre);
+    ultimoMensajeGenerado = mensajeAcceso(emp);
+    await saveState();
+    showToast(regenerar ? 'Código nuevo creado' : 'Acceso creado');
+  }catch(e){ showToast('⚠ '+mensajeErrorAuth(e)); }
+  render();
+}
+function mensajeAcceso(emp){
+  const url = location.origin + location.pathname.replace(/index\.html$/, '');
+  return 'Hola '+emp.nombre+', este es tu acceso al calendario de turnos y vacaciones:\n'+url+'\nPulsa "Soy empleado" y escribe este código: '+emp.accesoCodigo;
+}
+function exportarAccesosCSV(){
+  const filas = state.empleados.map(e=>[e.nombre, salaNombre(e.salaId), e.accesoCodigo||'']);
+  descargarCSV('accesos-'+todayStr()+'.csv', ['Empleado','Sala','Código de acceso'], filas);
+}
+function bloqueAcceso(e){
+  if(e.accesoCodigo){
+    return `<div class="field"><label>Acceso</label><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><code style="font-size:15px; letter-spacing:1px;">${e.accesoCodigo}</code><button class="ghost" data-copiar-acceso="${e.id}">📋 Copiar mensaje</button><button class="ghost" data-whatsapp-acceso="${e.id}">💬 WhatsApp</button><button class="ghost" data-regenerar-acceso="${e.id}">🔄 Código nuevo</button></div></div>`;
+  }
+  return `<div class="field"><label>Acceso</label><button class="ghost" data-crear-acceso="${e.id}">➕ Crear acceso</button></div>`;
+}
+function cardAccesos(){
+  const sin = state.empleados.filter(e=>!e.accesoCodigo).length;
+  return `<div class="card">
+    <h2>Accesos de empleados</h2>
+    <p class="subtle-note">Cada empleado entra con un código de 10 números que genera la aplicación; no hace falta tocar Firebase. Mándaselo por WhatsApp con el botón "Mensaje" de su ficha. ${sin>0 ? sin+' empleado(s) todavía no tienen acceso.' : 'Todos tienen acceso.'}</p>
+    <div class="row" style="margin-top:8px;">
+      ${sin>0 ? `<button class="primary" id="btn-crear-accesos-todos">➕ Crear los accesos que faltan (${sin})</button>` : ''}
+      <button class="ghost" id="btn-exportar-accesos">⬇ Lista de códigos (CSV)</button>
+    </div>
+  </div>`;
+}
+
+// ---------- Cuentas de administrador ----------
+async function cargarAdmins(){
+  const cont = document.getElementById('lista-admins');
+  if(!cont) return;
+  try{
+    const snap = await fbDB.ref('usuarios').get();
+    const admins = [];
+    if(snap.exists()){ snap.forEach(c=>{ const u = c.val(); if(u && u.rol === 'admin') admins.push({ uid:c.key, nombre:u.nombre||'', email:u.email||'' }); }); }
+    const miUid = fbAuth.currentUser ? fbAuth.currentUser.uid : null;
+    cont.innerHTML = `<table><thead><tr><th>Nombre</th><th>Email</th><th></th></tr></thead><tbody>${
+      admins.map(a=>`<tr><td><input data-admin-nombre="${a.uid}" value="${a.nombre}"></td><td>${a.email}</td><td><button class="ghost danger-ghost" data-quitar-admin="${a.uid}" ${a.uid===miUid?'disabled title="No puedes quitarte a ti mismo"':''}>Quitar</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Sin administradores.</td></tr>'
+    }</tbody></table>`;
+    cont.querySelectorAll('[data-admin-nombre]').forEach(inp=>{
+      inp.onchange = async ()=>{
+        const nombre = inp.value.trim() || 'Administración';
+        await fbDB.ref('usuarios/'+inp.dataset.adminNombre+'/nombre').set(nombre);
+        if(miUid === inp.dataset.adminNombre) session.adminNombre = nombre;
+        showToast('Guardado');
+      };
+    });
+    cont.querySelectorAll('[data-quitar-admin]').forEach(btn=>{
+      btn.onclick = ()=>{
+        if(btn.disabled) return;
+        const a = admins.find(x=>x.uid===btn.dataset.quitarAdmin);
+        pedirConfirmacion('¿Quitar los permisos de administrador a '+(a?a.nombre||a.email:'esta cuenta')+'?', async ()=>{
+          await fbDB.ref('usuarios/'+btn.dataset.quitarAdmin).remove();
+          registrarHistorial('Quitó los permisos de administrador a '+(a?a.nombre||a.email:'una cuenta'));
+          await saveState(); render();
+        });
+      };
+    });
+  }catch(e){ cont.textContent = 'No se pudo cargar la lista de administradores.'; }
+}
+async function crearAdministrador(){
+  const nombre = document.getElementById('inp-nuevo-admin-nombre').value.trim();
+  const email = document.getElementById('inp-nuevo-admin-email').value.trim();
+  const pass = document.getElementById('inp-nuevo-admin-pass').value;
+  if(!nombre || !email){ showToast('Pon nombre y email'); return; }
+  if(pass.length < 6){ showToast('La contraseña debe tener al menos 6 caracteres'); return; }
+  try{
+    const sec = authSecundaria();
+    const cred = await sec.createUserWithEmailAndPassword(email, pass);
+    const uid = cred.user.uid;
+    await sec.signOut();
+    await fbDB.ref('usuarios/'+uid).set({ rol:'admin', nombre, email });
+    registrarHistorial('Creó la cuenta de administrador de '+nombre);
+    await saveState();
+    showToast('Administrador creado');
+    render();
+  }catch(e){ showToast('⚠ '+mensajeErrorAuth(e)); }
+}
+async function cambiarMiPassword(){
+  const p = document.getElementById('inp-mi-pass').value;
+  if(p.length < 6){ showToast('La contraseña debe tener al menos 6 caracteres'); return; }
+  try{ await fbAuth.currentUser.updatePassword(p); showToast('Contraseña cambiada'); document.getElementById('inp-mi-pass').value=''; }
+  catch(e){ showToast(e && e.code==='auth/requires-recent-login' ? 'Por seguridad, cierra sesión, vuelve a entrar y repite el cambio' : '⚠ '+mensajeErrorAuth(e)); }
 }
 function showToast(msg){
   const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
@@ -689,8 +1031,11 @@ function agregarEmpleado(nombre, salaId){
   return emp;
 }
 function eliminarEmpleado(empId){
+  const emp0 = state.empleados.find(e=>e.id===empId);
   state.empleados = state.empleados.filter(e=>e.id!==empId);
   state.salas.forEach(s=>{ s.miembros = s.miembros.filter(id=>id!==empId); });
+  if(emp0 && emp0.accesoUid){ try{ fbDB.ref('usuarios/'+emp0.accesoUid).remove().catch(()=>{}); }catch(e){} }
+  try{ fbDB.ref('preferencias/'+empId).remove().catch(()=>{}); }catch(e){}
   state.solicitudes = state.solicitudes.filter(s=>s.empleadoId!==empId);
   state.compensaciones = state.compensaciones.filter(c=>c.empleadoId!==empId);
   let huerfanas = 0;
@@ -708,38 +1053,38 @@ function ausenciaEnFecha(empleadoId, dateStr){
   return state.solicitudes.find(s => s.empleadoId===empleadoId && s.estado==='aprobada' && dateStr>=s.fechaInicio && (!s.fechaFin || dateStr<=s.fechaFin));
 }
 
-const NOMBRES_REALES_POR_SALA = {
-  1:[{n:'MANOLO',t:'p1'},{n:'NURIA',t:'p2'},{n:'ANTONIO',t:'p3'}],
-  2:[{n:'Jesús (Sala 2)',t:'p1'},{n:'AHMED',t:'p2'},{n:'SALVA',t:'p3'}],
-  3:[{n:'ARTURO',t:'p3'},{n:'ALEJANDRA',t:'p2'},{n:'Jesús (Sala 3)',t:'p1'}],
-  4:[{n:'ROGELIO',t:'p1'},{n:'ALVARO',t:'p2'},{n:'ISAC',t:'p3'}],
-  5:[{n:'VIKI',t:'p1'},{n:'CESAR',t:'p2'},{n:'BRIAN',t:'p3'}],
-  6:[{n:'CRISTIAN',t:'p3'},{n:'Jesús (Sala 6)',t:'p2'},{n:'Vice',t:'p1'}]
-};
-const EMAILS_REALES = {"ANTONIO": "antonio@colombia.com", "NURIA": "nuria@colombia.com", "MANOLO": "manolo@colombia.com", "SALVA": "salva@colombia.com", "AHMED": "ahmed@colombia.com", "Jesús (Sala 2)": "jesus.s2@colombia.com", "ARTURO": "arturo@colombia.com", "ALEJANDRA": "alejandra@colombia.com", "Jesús (Sala 3)": "jesus.s3@colombia.com", "ISAC": "isac@colombia.com", "ALVARO": "alvaro@colombia.com", "ROGELIO": "rogelio@colombia.com", "BRIAN": "brian@colombia.com", "CESAR": "cesar@colombia.com", "VIKI": "viki@colombia.com", "CRISTIAN": "cristian@colombia.com", "Jesús (Sala 6)": "jesus.s6@colombia.com", "Vice": "vice@colombia.com"};
-function cargarEmailsReales(){
-  state.empleados.forEach(emp=>{
-    const email = EMAILS_REALES[emp.nombre];
-    if(email && !emp.email) emp.email = email;
-  });
-  // Also pre-populate admin email for salonjogema
-  if(!state.administradores.some(a=>a.email==='salonjogema@gmail.com')){
-    state.administradores.push({ id:'admin1', nombre:'Administración', email:'salonjogema@gmail.com' });
-  }
-}
-// Raúl (sustituto): raul@colombia.com — añadir su email manualmente en Equipos → Sustitutos
-function cargarNombresReales(){
-  cargarEmailsReales();
+function cargarNombresReales(datos){
   state.salas.forEach(sala=>{
     const num = Number(sala.id.replace('s',''));
-    const datos = NOMBRES_REALES_POR_SALA[num];
-    if(!datos) return;
+    const lista = datos.salas && datos.salas[num];
+    if(!lista) return;
     sala.miembros.forEach((empId, idx)=>{
-      if(!datos[idx]) return;
+      const x = lista[idx]; if(!x) return;
       const emp = empleadoById(empId);
-      if(/^Empleado \d+$/.test(emp.nombre)){ emp.nombre = datos[idx].n; emp.turnoId = datos[idx].t; }
+      emp.nombre = x.nombre; emp.turnoId = x.turno; emp.fechaIngreso = x.ingreso;
     });
   });
+  const sub = state.empleados.find(e=>!e.salaId);
+  if(sub && datos.sustituto){ sub.nombre = datos.sustituto.nombre; sub.fechaIngreso = datos.sustituto.ingreso; }
+}
+function cargarFichasPersonales(datos){
+  let n=0;
+  (datos.fichas||[]).forEach(f=>{
+    const emp = state.empleados.find(e=>e.nombre===f.nombre);
+    if(!emp) return;
+    emp.dni=f.dni||''; emp.fechaNacimiento=f.fechaNacimiento||''; emp.email=f.email||''; n++;
+  });
+  return n;
+}
+function elegirArchivoJSON(alLeer){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange = ()=>{
+    const f=inp.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload = async ()=>{ try{ await alLeer(JSON.parse(r.result)); }catch(e){ showToast('Ese archivo no es el correcto'); } };
+    r.readAsText(f);
+  };
+  inp.click();
 }
 
 // ---------- Render raíz ----------
@@ -777,7 +1122,7 @@ function render(){
           ${tabButton('historial','Historial')}
           ${tabButton('ajustes','Ajustes')}
         ` : `
-          ${tabButton('mispreferencias','Mis preferencias')}
+          ${tabButton('mispreferencias', empleadoById(session.empleadoId).salaId ? 'Mis preferencias' : 'Mis coberturas')}
           ${tabButton('ayuda','❓ Ayuda')}
         `}
         <div class="sidebar-bottom">
@@ -785,7 +1130,7 @@ function render(){
           <button class="tab-btn" id="btn-logout">Cerrar sesión</button>
         </div>
       </nav>
-      <main>${renderTab()}</main>
+      <main>${bannerConflicto()}${renderTab()}</main>
     </div>
     ${renderModalCobertura()}
     ${renderModalPuntosExtra()}
@@ -842,7 +1187,7 @@ function renderAyuda(){
     <div class="card"><h2>Huecos del año</h2><p class="subtle-note">Un calendario en verde/ámbar para ver de un vistazo qué fechas están libres todavía. Elige una sala arriba para verlo más exacto.</p></div>
     <div class="card"><h2>Calendario</h2><p class="subtle-note">El turno de cada sala o de cada empleado, mes a mes o el año entero. Tiene botón para imprimir.</p></div>
     <div class="card"><h2>Creador de turnos</h2><p class="subtle-note">Aquí se define el patrón de días (mañana/tarde/descanso) que sigue cada turno, y desde qué fecha empieza. No hace falta tocarlo casi nunca, ya viene configurado.</p></div>
-    <div class="card"><h2>Equipos por sala</h2><p class="subtle-note">Aquí añades, quitas o cambias de sala a la gente, les pones su turno, y ves el código que necesitan para entrar como empleado.</p></div>
+    <div class="card"><h2>Equipos por sala</h2><p class="subtle-note">Aquí añades, quitas o cambias de sala a la gente, les pones su turno, y creas su acceso: la aplicación genera un código de 10 números que les mandas por WhatsApp para que entren como empleados.</p></div>
     <div class="card"><h2>Sustitutos</h2><p class="subtle-note">La gente sin sala fija que cubre cuando alguien falta. Puedes tener a más de uno.</p></div>
     <div class="card"><h2>Periodos permitidos</h2><p class="subtle-note">Si quieres limitar en qué fechas del año se pueden pedir vacaciones (por ejemplo, no en temporada alta), lo defines aquí. Si no pones ninguno, vale cualquier fecha.</p></div>
     <div class="card"><h2>Festivos</h2><p class="subtle-note">Para marcar los días festivos en el calendario, solo como referencia.</p></div>
@@ -882,7 +1227,7 @@ function renderLogin(){
         <p class="sub">Elige cómo quieres entrar</p>
         <div class="role-choice">
           <button class="role-btn" id="pick-admin"><b>Administración</b>Ver todo, asignar vacaciones y bajas, gestionar equipos</button>
-          <button class="role-btn" id="pick-empleado"><b>Soy empleado</b>Entra con tu código de 8 dígitos</button>
+          <button class="role-btn" id="pick-empleado"><b>Soy empleado</b>Meter mis 6 periodos preferidos de vacaciones</button>
         </div>
         <div id="login-sub">${loginModo==='admin' ? renderLoginSubAdmin() : loginModo==='empleado' ? renderLoginSubEmpleado() : ''}</div>
         ${loginError ? `<div class="warn-box">${loginError}</div>` : ''}
@@ -892,50 +1237,50 @@ function renderLogin(){
 }
 function renderLoginSubAdmin(){
   return `
-    <div class="field" style="margin-top:14px;"><label>Email</label><input type="email" id="inp-admin-email" placeholder="tu@email.com"></div>
-    <div class="field" style="margin-top:10px;"><label>Contraseña</label><input type="password" id="inp-pass"></div>
+    <div class="field" style="margin-top:14px;"><label>Email</label><input type="email" id="inp-admin-email" autocomplete="username" placeholder="tu@email.com" value="${ultimoEmailLogin}"></div>
+    <div class="field" style="margin-top:10px;"><label>Contraseña</label><input type="password" id="inp-pass" autocomplete="current-password"></div>
     <button class="primary" id="btn-entrar-admin" style="margin-top:10px; width:100%;">Entrar</button>
+    <button class="ghost" id="btn-olvide-pass" style="margin-top:8px; width:100%;">¿Has olvidado tu contraseña?</button>
   `;
 }
 function renderLoginSubEmpleado(){
   return `
-    <div class="field" style="margin-top:14px;"><label>Tu código de acceso (8 dígitos)</label><input id="inp-codigo" placeholder="Ej. 47382910" maxlength="8" style="letter-spacing:3px; font-size:20px; text-align:center;"></div>
+    <div class="field" style="margin-top:14px;"><label>Tu código de acceso (10 números)</label><input id="inp-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="14" placeholder="0000000000" style="letter-spacing:3px; font-size:18px; text-align:center;"></div>
     <button class="primary" id="btn-entrar" style="margin-top:10px; width:100%;">Entrar</button>
   `;
 }
 function attachLoginHandlers(){
-  document.getElementById('pick-admin').onclick = ()=>{
-    loginModo='admin'; loginError=''; render();
-  };
-  document.getElementById('pick-empleado').onclick = ()=>{
-    loginModo='empleado'; loginError=''; render();
-  };
-  if(loginModo==='admin'){
+  document.getElementById('pick-admin').onclick = ()=>{ loginModo='admin'; loginError=''; render(); };
+  document.getElementById('pick-empleado').onclick = ()=>{ loginModo='empleado'; loginError=''; render(); };
+  if(loginModo === 'admin'){
     const entrarAdmin = async ()=>{
       const email = document.getElementById('inp-admin-email').value.trim();
-      const pass  = document.getElementById('inp-pass').value;
-      if(!email){ loginError='Escribe tu email.'; render(); return; }
-      try{
-        const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
-        const admin = state.administradores.find(a=>a.email===cred.user.email);
-        if(!admin){ await fbAuth.signOut(); loginError='Esa cuenta no es de administrador.'; render(); return; }
-        session={role:'admin', empleadoId:null, adminNombre: admin.nombre};
-        activeTab='resumen'; loginError=''; loginModo=null; render();
-      }catch(e){
-        loginError = ['auth/wrong-password','auth/invalid-credential','auth/user-not-found'].includes(e.code) ? 'Email o contraseña incorrectos.' : 'Error: '+e.message;
-        render();
-      }
+      const pass = document.getElementById('inp-pass').value;
+      ultimoEmailLogin = email;
+      if(!email || !pass){ loginError = 'Escribe tu email y tu contraseña.'; render(); return; }
+      const btn = document.getElementById('btn-entrar-admin'); btn.disabled = true; btn.textContent = 'Entrando…';
+      try{ await fbAuth.signInWithEmailAndPassword(email, pass); }
+      catch(e){ loginError = mensajeErrorAuth(e, false); render(); }
     };
     document.getElementById('btn-entrar-admin').onclick = entrarAdmin;
     document.getElementById('inp-pass').onkeydown = e=>{ if(e.key==='Enter') entrarAdmin(); };
-    document.getElementById('inp-admin-email').focus();
+    document.getElementById('btn-olvide-pass').onclick = async ()=>{
+      const email = document.getElementById('inp-admin-email').value.trim();
+      ultimoEmailLogin = email;
+      if(!email){ loginError = 'Escribe primero tu email y vuelve a pulsar.'; render(); return; }
+      try{ await fbAuth.sendPasswordResetEmail(email); loginError = 'Si ese email está registrado, te hemos enviado un correo para cambiar la contraseña.'; }
+      catch(e){ loginError = mensajeErrorAuth(e, false); }
+      render();
+    };
+    document.getElementById(ultimoEmailLogin ? 'inp-pass' : 'inp-admin-email').focus();
   }
-  if(loginModo==='empleado'){
-    const entrarEmpleado = ()=>{
-      const val = document.getElementById('inp-codigo').value.trim();
-      const emp = state.empleados.find(e=>e.codigo===val);
-      if(emp){ session={role:'empleado', empleadoId:emp.id}; activeTab='mispreferencias'; loginError=''; loginModo=null; render(); }
-      else{ loginError='Código no reconocido. Pregunta a administración tu código.'; render(); }
+  if(loginModo === 'empleado'){
+    const entrarEmpleado = async ()=>{
+      const codigo = (document.getElementById('inp-codigo').value || '').replace(/\D/g, '');
+      if(codigo.length !== 10){ loginError = 'El código tiene 10 números.'; render(); return; }
+      const btn = document.getElementById('btn-entrar'); btn.disabled = true; btn.textContent = 'Entrando…';
+      try{ await fbAuth.signInWithEmailAndPassword(emailDeAcceso(codigo), codigo); }
+      catch(e){ loginError = mensajeErrorAuth(e, true); render(); }
     };
     document.getElementById('btn-entrar').onclick = entrarEmpleado;
     document.getElementById('inp-codigo').onkeydown = e=>{ if(e.key==='Enter') entrarEmpleado(); };
@@ -943,8 +1288,38 @@ function attachLoginHandlers(){
   }
 }
 
+
 // ---------- Vista empleado ----------
+function renderMisCoberturas(){
+  const emp = empleadoById(session.empleadoId);
+  const lista = state.coberturas || [];
+  const esSustituto = !emp.salaId;
+  if(!lista.length){
+    return esSustituto ? `<div class="card"><h2>Hola, ${emp.nombre}</h2><p class="subtle-note">Ahora mismo no tienes ninguna cobertura asignada. Cuando administración te asigne una, aparecerá aquí con la sala, el turno y a quién cubres.</p></div>` : '';
+  }
+  const hoy = todayStr(), limite = addDays(hoy,60);
+  const filas = [];
+  lista.forEach(c=>{
+    const ini = c.desde>hoy ? c.desde : hoy;
+    const fin = (c.hasta && c.hasta<limite) ? c.hasta : limite;
+    for(let d=ini; d<=fin; d=addDays(d,1)){
+      const n = c.sec.length, i = ((daysBetween(c.ancla,d)%n)+n)%n;
+      const r = c.sec[i];
+      if(r==='m' || r==='t') filas.push({ d, r, c });
+    }
+  });
+  filas.sort((a,b)=> a.d<b.d ? -1 : a.d>b.d ? 1 : 0);
+  const cuerpo = filas.length ? `<table><thead><tr><th>Día</th><th>Turno</th><th>Sala</th><th>Cubres a</th></tr></thead><tbody>`+
+    filas.map(f=>`<tr><td>${DIAS_SEMANA[(parseDate(f.d).getUTCDay()+6)%7]} ${f.d.slice(8)}/${f.d.slice(5,7)}</td><td>${f.r==='m'?'Mañana':'Tarde'}</td><td>${f.c.sala}</td><td>${f.c.cubre}</td></tr>`).join('')+`</tbody></table>`
+    : `<p class="subtle-note">No tienes días de cobertura en los próximos 60 días.</p>`;
+  return `<div class="card"><h2>${esSustituto ? 'Hola, '+emp.nombre+' · ' : ''}🔁 Dónde te toca cubrir</h2><p class="subtle-note">Próximos 60 días. Si algo cambia, aquí se actualiza solo.</p>${cuerpo}</div>`;
+}
 function renderMisPreferencias(){
+  const emp = empleadoById(session.empleadoId);
+  if(!emp.salaId) return renderMisCoberturas();
+  return renderMisCoberturas() + renderMisPreferenciasBase();
+}
+function renderMisPreferenciasBase(){
   const emp = empleadoById(session.empleadoId);
   if(!emp.salaId){
     return `<div class="card"><h2>Hola, ${emp.nombre}</h2><p class="subtle-note">Eres sustituto y no tienes una sala fija, así que no aplica el sistema de preferencias de vacaciones por ahora. Habla con administración.</p></div>`;
@@ -1874,7 +2249,7 @@ function renderEquipos(){
         <div class="row">
           <div class="field"><label>Nombre</label><input data-emp="${e.id}" data-field="nombre" value="${e.nombre}"></div>
           <div class="field"><label>Fecha de ingreso</label><input type="date" data-emp="${e.id}" data-field="fechaIngreso" value="${e.fechaIngreso}"></div>
-          <div class="field"><label>Código de acceso</label><input data-emp="${e.id}" data-field="codigo" value="${e.codigo}" maxlength="4" style="width:80px;"></div>
+          ${bloqueAcceso(e)}
           <div class="field"><label>Sala fija</label><select data-mover-sala="${e.id}">${opts}</select></div>
           <div class="field"><label>Turno</label><select data-emp="${e.id}" data-field="turnoId">${turnoOpts}</select></div>
           <button class="ghost danger-ghost" data-eliminar-emp="${e.id}">Eliminar</button>
@@ -1911,7 +2286,7 @@ function renderEquipos(){
       </div>
     </div>`;
   }).join('');
-  return salasHtml;
+  return renderMensajeGenerado() + cardAccesos() + salasHtml;
 }
 
 // ---------- Admin: Sustitutos (varios, sin sala fija) ----------
@@ -1924,7 +2299,7 @@ function renderSustitutos(){
       <div class="row">
         <div class="field"><label>Nombre</label><input data-emp="${e.id}" data-field="nombre" value="${e.nombre}"></div>
         <div class="field"><label>Fecha de ingreso</label><input type="date" data-emp="${e.id}" data-field="fechaIngreso" value="${e.fechaIngreso}"></div>
-        <div class="field"><label>Código de acceso</label><input data-emp="${e.id}" data-field="codigo" value="${e.codigo}" maxlength="4" style="width:80px;"></div>
+        ${bloqueAcceso(e)}
         <div class="field"><label>Pasar a sala fija</label><select data-mover-sala="${e.id}">${salaOpts}</select></div>
         <button class="ghost danger-ghost" data-eliminar-emp="${e.id}">Eliminar</button>
       </div>
@@ -2007,19 +2382,20 @@ function renderAjustes(){
     </div>
     <div class="card">
       <h2>Administradores</h2>
-      <p class="subtle-note">Crea primero al usuario en Firebase Console → Authentication → Añadir usuario. Ponle el email y contraseña allí, luego añade ese mismo email aquí. Tu email de administrador: salonjogema@gmail.com</p>
-      <table style="margin-top:10px;"><thead><tr><th>Nombre</th><th>Email Firebase</th><th></th></tr></thead><tbody>
-        ${state.administradores.map(a=>`<tr>
-          <td><input data-admin-campo="${a.id}" data-admin-field="nombre" value="${a.nombre}"></td>
-          <td><input type="email" data-admin-campo="${a.id}" data-admin-field="email" value="${a.email||''}" placeholder="email@ejemplo.com"></td>
-          <td><button class="ghost danger-ghost" data-eliminar-admin="${a.id}" ${state.administradores.length<=1?'disabled title="Tiene que quedar al menos uno"':''}>Eliminar</button></td>
-        </tr>`).join('') || `<tr><td colspan="3" class="muted">Sin cuentas.</td></tr>`}
-      </tbody></table>
-      <div class="row" style="margin-top:10px;">
+      <p class="subtle-note">Cuentas que pueden entrar como administración. Cada una entra con su propio email y contraseña (Google las guarda de forma segura; la aplicación nunca las ve).</p>
+      <div id="lista-admins" class="muted small" style="margin-top:8px;">Cargando…</div>
+      <div class="row" style="margin-top:12px;">
         <div class="field"><label>Nombre</label><input id="inp-nuevo-admin-nombre" placeholder="Nombre"></div>
-        <div class="field"><label>Email Firebase</label><input type="email" id="inp-nuevo-admin-email" placeholder="email@ejemplo.com"></div>
-        <button class="ghost" id="btn-anadir-admin">+ Añadir administrador</button>
+        <div class="field"><label>Email</label><input type="email" id="inp-nuevo-admin-email" placeholder="email@ejemplo.com"></div>
+        <div class="field"><label>Contraseña inicial</label><input type="password" id="inp-nuevo-admin-pass" placeholder="Mínimo 6 caracteres"></div>
+        <button class="ghost" id="btn-anadir-admin">+ Crear administrador</button>
       </div>
+      <h3 style="margin-top:18px; font-size:14px;">Mi contraseña</h3>
+      <div class="row" style="margin-top:6px;">
+        <div class="field"><label>Nueva contraseña</label><input type="password" id="inp-mi-pass" placeholder="Mínimo 6 caracteres"></div>
+        <button class="ghost" id="btn-cambiar-mi-pass">Cambiar mi contraseña</button>
+      </div>
+      <p class="subtle-note" style="margin-top:10px;">Nota: los dos administradores iniciales están escritos en las reglas de Firebase. Si quitas a uno de ellos aquí, podría volver a entrar solo; para impedirlo del todo hay que quitar su email también de las reglas.</p>
     </div>
     <div class="card">
       <h2>Copia de seguridad</h2>
@@ -2032,7 +2408,8 @@ function renderAjustes(){
     </div>
     <div class="card">
       <h2>Datos</h2>
-      <button class="ghost" id="btn-cargar-reales">Cargar nombres y turnos reales (Antonio, Nuria, Manolo...)</button>
+      <button class="ghost" id="btn-cargar-reales">Cargar plantilla real (archivo nombres_reales.json)</button>
+      <button class="ghost" id="btn-cargar-fichas">Cargar fichas personales: DNI, nacimiento, correo (archivo datos_personales.json)</button>
       <p class="subtle-note">Rellena nombre y turno real de cada uno según tu Excel (calibrado con los datos de enero-mayo 2026), emparejando por sala. Solo afecta a quien todavía tenga el nombre de ejemplo ("Empleado X"); no toca a nadie que ya hayas renombrado, ni borra salas, códigos, antigüedad ni ausencias guardadas.</p>
       <button class="ghost danger-ghost" id="btn-reset" style="margin-top:14px;">Borrar todos los datos y empezar de cero</button>
     </div>
@@ -2043,7 +2420,38 @@ function renderAjustes(){
 function attachHandlers(){
   document.querySelectorAll('.tab-btn[data-tab]').forEach(b=>{ b.onclick = ()=>{ activeTab=b.dataset.tab; sidebarAbierto=false; render(); }; });
   const logoutBtn = document.getElementById('btn-logout');
-  if(logoutBtn) logoutBtn.onclick = ()=>{ fbAuth.signOut().catch(()=>{}); session={role:null, empleadoId:null, adminNombre:null}; loginModo=null; loginError=''; render(); };
+  if(logoutBtn) logoutBtn.onclick = ()=>{ cerrarSesion(); };
+  const bCrearTodos = document.getElementById('btn-crear-accesos-todos');
+  if(bCrearTodos) bCrearTodos.onclick = async ()=>{ bCrearTodos.disabled = true; await crearAccesosQueFaltan(); };
+  const bExpAcc = document.getElementById('btn-exportar-accesos');
+  if(bExpAcc) bExpAcc.onclick = exportarAccesosCSV;
+  document.querySelectorAll('[data-crear-acceso]').forEach(b=>{
+    b.onclick = async ()=>{ b.disabled = true; await accionCrearAcceso(b.dataset.crearAcceso, false); };
+  });
+  document.querySelectorAll('[data-whatsapp-acceso]').forEach(b=>{
+    b.onclick = ()=>{
+      const emp = empleadoById(b.dataset.whatsappAcceso);
+      let tel = String(emp.telefono||'').replace(/[^0-9]/g,'');
+      if(tel.length===9) tel = '34'+tel;
+      const url = 'https://wa.me/'+tel+'?text='+encodeURIComponent(mensajeAcceso(emp));
+      window.open(url, '_blank');
+      if(!tel) showToast('Esa ficha no tiene teléfono: elige el contacto en WhatsApp');
+    };
+  });
+  document.querySelectorAll('[data-copiar-acceso]').forEach(b=>{
+    b.onclick = async ()=>{
+      const msg = mensajeAcceso(empleadoById(b.dataset.copiarAcceso));
+      try{ await navigator.clipboard.writeText(msg); showToast('Mensaje copiado: ya puedes pegarlo donde quieras'); }
+      catch(e){ ultimoMensajeGenerado = msg; render(); window.scrollTo(0,0); }
+    };
+  });
+  document.querySelectorAll('[data-regenerar-acceso]').forEach(b=>{
+    b.onclick = ()=>{
+      const emp = empleadoById(b.dataset.regenerarAcceso);
+      pedirConfirmacion('¿Generar un código nuevo para '+emp.nombre+'? El anterior dejará de funcionar.', async ()=>{ await accionCrearAcceso(emp.id, true); });
+    };
+  });
+
   const hamburger = document.getElementById('btn-hamburger');
   if(hamburger) hamburger.onclick = ()=>{ sidebarAbierto=!sidebarAbierto; render(); };
   const overlay = document.getElementById('sidebar-overlay');
@@ -2116,12 +2524,13 @@ function attachHandlers(){
   if(overlayFinBaja) overlayFinBaja.onclick = (e)=>{ if(e.target.id==='modal-fin-baja-overlay'){ modalFinBaja=null; render(); } };
 
   if(session.role==='empleado'){
-    document.getElementById('btn-guardar-prefs').onclick = async ()=>{
+    const _bg = document.getElementById('btn-guardar-prefs'); if(_bg) _bg.onclick = async ()=>{
       const emp = empleadoById(session.empleadoId);
       const prefs = [];
       document.querySelectorAll('[data-pref-idx]').forEach(inp=>{ prefs[Number(inp.dataset.prefIdx)] = { fechaInicio: inp.value }; });
       emp.preferencias = prefs;
-      await saveState();
+      try{ await fbDB.ref('preferencias/'+emp.id).set(JSON.stringify(prefs)); }
+      catch(err){ showToast('⚠ No se pudo guardar: '+((err && err.message) || err)); return; }
       const fueraPeriodo = prefs.filter(p=>p.fechaInicio && !dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio,13)));
       const fueraInicio = prefs.filter(p=>p.fechaInicio && dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio,13)) && !esInicioValidoDeBloque(emp.id, p.fechaInicio));
       if(fueraPeriodo.length>0 || fueraInicio.length>0){
@@ -2134,7 +2543,6 @@ function attachHandlers(){
       }
       render();
     };
-
     return;
   }
 
@@ -2508,30 +2916,9 @@ function attachHandlers(){
     document.getElementById('cfg-antiguedad').onchange = async e=>{ state.config.pesoAntiguedad = Number(e.target.value); await saveState(); showToast('Guardado'); };
     document.getElementById('cfg-penalizacion').onchange = async e=>{ state.config.penalizacionRepeticion = Number(e.target.value); await saveState(); showToast('Guardado'); };
     document.getElementById('cfg-dias-laborables').onchange = async e=>{ state.config.diasLaborablesEsperados = Number(e.target.value); await saveState(); showToast('Guardado'); };
-    document.querySelectorAll('[data-admin-campo]').forEach(inp=>{
-      inp.onchange = async ()=>{
-        const admin = state.administradores.find(a=>a.id===inp.dataset.adminCampo);
-        admin[inp.dataset.adminField] = inp.value;
-        await saveState(); showToast('Guardado');
-      };
-    });
-    document.querySelectorAll('[data-eliminar-admin]').forEach(btn=>{
-      btn.onclick = ()=>{
-        if(btn.disabled) return;
-        const admin = state.administradores.find(a=>a.id===btn.dataset.eliminarAdmin);
-        pedirConfirmacion('¿Eliminar la cuenta de '+admin.nombre+'?', async ()=>{
-          state.administradores = state.administradores.filter(a=>a.id!==btn.dataset.eliminarAdmin);
-          await saveState(); showToast('Cuenta eliminada'); render();
-        });
-      };
-    });
-    document.getElementById('btn-anadir-admin').onclick = async ()=>{
-      const nombre = document.getElementById('inp-nuevo-admin-nombre').value.trim();
-      const email2 = document.getElementById('inp-nuevo-admin-email').value.trim();
-      if(!nombre){ showToast('Pon un nombre'); return; }
-      state.administradores.push({ id:'admin'+Date.now(), nombre, email: email2 });
-      await saveState(); showToast('Administrador añadido'); render();
-    };
+    cargarAdmins();
+    document.getElementById('btn-anadir-admin').onclick = crearAdministrador;
+    document.getElementById('btn-cambiar-mi-pass').onclick = cambiarMiPassword;
     document.getElementById('btn-exportar').onclick = ()=>{
       const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
       const url = URL.createObjectURL(blob);
@@ -2560,7 +2947,18 @@ function attachHandlers(){
         });
       }catch(err){ showToast('No se pudo leer el archivo'); }
     };
-    document.getElementById('btn-cargar-reales').onclick = async ()=>{ cargarNombresReales(); cargarEmailsReales(); await saveState(); showToast('Nombres y emails cargados'); render(); };
+    document.getElementById('btn-cargar-reales').onclick = ()=>{
+      elegirArchivoJSON(async (datos)=>{
+        if(!datos.salas) throw new Error('formato');
+        cargarNombresReales(datos); await saveState(); showToast('Plantilla real cargada'); render();
+      });
+    };
+    document.getElementById('btn-cargar-fichas').onclick = ()=>{
+      elegirArchivoJSON(async (datos)=>{
+        if(!datos.fichas) throw new Error('formato');
+        const n = cargarFichasPersonales(datos); await saveState(); showToast(n+' fichas cargadas'); render();
+      });
+    };
     document.getElementById('btn-reset').onclick = ()=>{
       pedirConfirmacion('¿Seguro? Se borrarán todos los datos.', async ()=>{
         const nombreAdmin = session.adminNombre;
@@ -2573,10 +2971,23 @@ function attachHandlers(){
 }
 
 // ---------- Init ----------
-(async function init(){
-  document.getElementById('root').innerHTML = '<div style="padding:40px;color:#8b93a0;">Cargando…</div>';
-  await loadState();
-  render();
+(function init(){
+  const root = document.getElementById('root');
+  if(!fbOk){
+    root.innerHTML = '<div style="padding:40px;color:#e07a7a;">No se ha podido cargar Firebase. Revisa tu conexión a internet y recarga la página.</div>';
+    return;
+  }
+  root.innerHTML = '<div style="padding:40px;color:#8b93a0;">Cargando…</div>';
+  fbAuth.onAuthStateChanged(async user=>{
+    if(!user){
+      ultimoUidProcesado = null;
+      if(!session.role) render();
+      return;
+    }
+    if(ultimoUidProcesado === user.uid && session.role) return;
+    ultimoUidProcesado = user.uid;
+    await resolverUsuario(user);
+  });
 })();
 </script>
 </body>
