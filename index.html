@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Gestión de Turnos y Vacaciones</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12161b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Turnos">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script>try{ if(localStorage.getItem('tema')==='claro') document.documentElement.setAttribute('data-tema','claro'); }catch(e){}</script>
 <style>
   :root{
     --bg:#12161b; --surface:#1a2027; --surface2:#212932; --border:#2c3540;
@@ -15,6 +23,32 @@
     --v-color:#a06cd9; --v-soft:rgba(160,108,217,.16);
     --radius:10px;
   }
+  html[data-tema="claro"]{
+    --bg:#f3f1ea; --surface:#ffffff; --surface2:#efede5; --border:#d8d4c6;
+    --text:#23262b; --muted:#666c76; --accent:#9c7a22; --accent-soft:rgba(156,122,34,.13);
+    --danger:#c4443a; --danger-soft:rgba(196,68,58,.12);
+    --success:#2f8a58; --success-soft:rgba(47,138,88,.13);
+    --warn:#b5701a; --warn-soft:rgba(181,112,26,.14);
+    --m-color:#3b7fb8; --t-color:#9c7a22; --n-color:#9aa1ab;
+    --v-color:#7b4cb3; --v-soft:rgba(123,76,179,.13);
+  }
+  .cal-day.hoy{outline:2px solid var(--accent); outline-offset:-1px;}
+  .cal-day.finde .num{color:var(--accent); font-weight:700;}
+  .cal-day.festivo .num::after{content:' ★'; color:var(--accent);}
+  .hoy-card{padding:18px;}
+  .hoy-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .hoy-bloque{background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 16px;}
+  .hoy-et{font-size:11px; letter-spacing:1px; color:var(--muted); text-transform:uppercase;}
+  .hoy-val{font-family:Georgia,serif; font-size:30px; font-weight:600; margin-top:4px; line-height:1.15;}
+  .hoy-val.m{color:var(--m-color);} .hoy-val.t{color:var(--t-color);} .hoy-val.n{color:var(--muted);} .hoy-val.v{color:var(--v-color);}
+  .hoy-sub{font-size:12.5px; color:var(--muted); margin-top:4px;}
+  .hoy-semana{display:flex; gap:6px; margin-top:12px; flex-wrap:wrap;}
+  .hoy-pill{flex:1; min-width:38px; text-align:center; border:1px solid var(--border); border-radius:10px; padding:6px 2px; background:var(--surface2); font-size:11px; color:var(--muted);}
+  .hoy-pill b{display:block; font-size:15px; color:var(--text);}
+  .hoy-pill.m b{color:var(--m-color);} .hoy-pill.t b{color:var(--t-color);} .hoy-pill.v b{color:var(--v-color);}
+  .hoy-pill.es-hoy{border-color:var(--accent);}
+  .hoy-vac{margin-top:12px; font-size:13.5px; color:var(--text);}
+  @media(max-width:560px){ .hoy-val{font-size:24px;} .hoy-bloque{padding:12px;} }
   *{box-sizing:border-box;}
   body{margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; font-size:14px; line-height:1.5;}
   h1,h2,h3{font-family:Georgia,"Iowan Old Style",serif; font-weight:600; letter-spacing:.2px; margin:0 0 6px;}
@@ -167,7 +201,7 @@ function overlaps(aStart,aEndRaw,bStart,bEndRaw){
   const bEnd = bEndRaw || '2999-12-31';
   return aStart<=bEnd && bStart<=aEnd;
 }
-function todayStr(){ return ymd(new Date()); }
+function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const DIAS_SEMANA=['L','M','X','J','V','S','D'];
 let DIAS_PERIODO = 12; // duración de un periodo vacacional (se cambia en Ajustes)
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -355,6 +389,7 @@ function normalizarEstado(){
   if(state.config.mostrarVacacionesEmpleados===undefined) state.config.mostrarVacacionesEmpleados=false;
   if(state.config.diasLaborablesEsperados===undefined) state.config.diasLaborablesEsperados=232;
   if(!state.config.diasPeriodo) state.config.diasPeriodo = 12;
+  if(!state.config.copiaFecha) state.config.copiaFecha = Date.now();
   DIAS_PERIODO = state.config.diasPeriodo;
   if(!state.config.proxAcceso) state.config.proxAcceso = 1;
   if(!state.nextSolId) state.nextSolId = 1;
@@ -441,6 +476,12 @@ async function guardarEstadoReal(){
     console.error('Error guardando', e);
     showToast('⚠ No se pudo guardar: '+((e && e.message) || e));
   }
+}
+function bannerCopia(){
+  if(session.role!=='admin' || !state || !state.config || !state.config.copiaFecha) return '';
+  const dias = Math.floor((Date.now()-state.config.copiaFecha)/86400000);
+  if(dias<=30) return '';
+  return `<div class="warn-box" style="margin-bottom:16px;">💾 Hace más de ${dias} días que no descargas una copia de seguridad. Descárgala en Ajustes → Copia de seguridad. <button class="ghost" id="btn-ir-copia" style="margin-left:8px;">Ir a Ajustes</button></div>`;
 }
 function bannerConflicto(){
   if(!conflictoGuardado) return '';
@@ -1146,10 +1187,11 @@ function render(){
         `}
         <div class="sidebar-bottom">
           ${session.role==='admin' ? tabButton('ayuda','❓ Ayuda / Cómo funciona') : ''}
+          <button class="tab-btn" id="btn-tema">🌓 Cambiar tema (claro/oscuro)</button>
           <button class="tab-btn" id="btn-logout">Cerrar sesión</button>
         </div>
       </nav>
-      <main>${bannerConflicto()}${renderTab()}</main>
+      <main>${bannerConflicto()}${bannerCopia()}${renderTab()}</main>
     </div>
     ${renderModalCobertura()}
     ${renderModalPuntosExtra()}
@@ -1182,6 +1224,10 @@ function renderAyuda(){
       <div class="card">
         <h2>Saber si te la han dado</h2>
         <p class="subtle-note">Al lado de cada fecha verás "Pendiente" (todavía nadie la ha mirado) o "Asignada" (ya es tuya). Si administración lo ha activado, también verás abajo del todo tus vacaciones ya aprobadas.</p>
+      </div>
+      <div class="card">
+        <h2>📱 Tenerla como una app en el móvil</h2>
+        <p class="subtle-note"><b>Android (Chrome):</b> pulsa los tres puntos ⋮ y elige "Instalar aplicación" o "Añadir a pantalla de inicio".<br><b>iPhone (Safari):</b> pulsa el botón Compartir y elige "Añadir a pantalla de inicio".<br>Se creará un icono y la abrirás como cualquier otra aplicación.</p>
       </div>
       <div class="card">
         <h2>Tu horario</h2>
@@ -1310,6 +1356,49 @@ function attachLoginHandlers(){
 
 // ---------- Vista empleado ----------
 function fmtDM(f){ return f.slice(8)+'/'+f.slice(5,7); }
+function coberturaDelDia(f){
+  for(const c of (state.coberturas||[])){
+    if(c.desde<=f && (!c.hasta || f<=c.hasta)){
+      const n=c.sec.length, r=c.sec[((daysBetween(c.ancla,f)%n)+n)%n];
+      if(r==='m'||r==='t') return { rol:r, sala:c.sala, cubre:c.cubre };
+    }
+  }
+  return null;
+}
+function estadoDelDia(emp, f){
+  const aus = emp.salaId ? ausenciaEnFecha(emp.id, f) : null;
+  if(aus) return { cls:'v', txt: aus.tipo==='baja'?'De baja':'De vacaciones', sub:'', letra:'V', pill:'v' };
+  const cob = coberturaDelDia(f);
+  if(cob) return { cls:cob.rol, txt: (cob.rol==='m'?'Mañana':'Tarde')+' · cubres', sub: cob.sala+' · a '+cob.cubre, letra: cob.rol==='m'?'M':'T', pill:cob.rol };
+  if(!emp.salaId) return { cls:'n', txt:'Sin cobertura', sub:'', letra:'–', pill:'' };
+  const r = rolDia(emp, f);
+  const sala = salaById(emp.salaId);
+  return { cls:r, txt: r==='m'?'Mañana':r==='t'?'Tarde':'Descanso', sub: r==='n' ? '' : (sala?sala.nombre:''), letra: r==='m'?'M':r==='t'?'T':'L', pill:r };
+}
+function renderHoyEmpleado(){
+  const emp = empleadoById(session.empleadoId);
+  const hoy = todayStr(), man = addDays(hoy,1);
+  const dh = estadoDelDia(emp, hoy), dm = estadoDelDia(emp, man);
+  const dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  const nom = f=> dias[parseDate(f).getUTCDay()]+' '+fmtDM(f);
+  let semana = '';
+  for(let i=0;i<7;i++){
+    const f = addDays(hoy,i), d = estadoDelDia(emp, f);
+    semana += `<div class="hoy-pill ${d.pill}${i===0?' es-hoy':''}">${DIAS_SEMANA[(parseDate(f).getUTCDay()+6)%7]}<b>${d.letra}</b>${f.slice(8)}</div>`;
+  }
+  let vac = '';
+  if(state.config.mostrarVacacionesEmpleados){
+    const prox = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='vacaciones' && s.estado==='aprobada' && s.fechaFin && s.fechaFin>=hoy).sort((a,b)=>a.fechaInicio.localeCompare(b.fechaInicio))[0];
+    if(prox) vac = `<div class="hoy-vac">🏖️ Tus próximas vacaciones: del <b>${fmtDM(prox.fechaInicio)}</b> al <b>${fmtDM(prox.fechaFin)}</b></div>`;
+  }
+  return `<div class="card hoy-card">
+    <div class="hoy-grid">
+      <div class="hoy-bloque"><div class="hoy-et">Hoy · ${nom(hoy)}</div><div class="hoy-val ${dh.cls}">${dh.txt}</div><div class="hoy-sub">${dh.sub||'&nbsp;'}</div></div>
+      <div class="hoy-bloque"><div class="hoy-et">Mañana · ${nom(man)}</div><div class="hoy-val ${dm.cls}">${dm.txt}</div><div class="hoy-sub">${dm.sub||'&nbsp;'}</div></div>
+    </div>
+    <div class="hoy-semana">${semana}</div>${vac}
+  </div>`;
+}
 function renderMisCoberturas(){
   const emp = empleadoById(session.empleadoId);
   const lista = state.coberturas || [];
@@ -1342,8 +1431,8 @@ function renderCambiarCodigo(){
 }
 function renderMisPreferencias(){
   const emp = empleadoById(session.empleadoId);
-  if(!emp.salaId) return renderMisCoberturas() + renderCambiarCodigo();
-  return renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
+  if(!emp.salaId) return renderHoyEmpleado() + renderMisCoberturas() + renderCambiarCodigo();
+  return renderHoyEmpleado() + renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
 }
 function renderMisPreferenciasBase(){
   const emp = empleadoById(session.empleadoId);
@@ -1509,7 +1598,11 @@ function renderResumenAnual(){
 
 
 
-function esFestivo(dateStr){ return state.festivos.find(f=>f.fecha===dateStr); }
+function esFestivo(dateStr){ return (state.festivos||[]).find(f=>f.fecha===dateStr); }
+function claseDia(dateStr){
+  const dow = (parseDate(dateStr).getUTCDay()+6)%7;
+  return (dateStr===todayStr()?' hoy':'')+(dow>=5?' finde':'')+(esFestivo(dateStr)?' festivo':'');
+}
 
 // Cuenta cuántos de los empleados fijos NO están haciendo su turno ese día (librando de verdad:
 // descanso normal, vacaciones o baja), tenga o no sustituto cubriéndolo. Es un chequeo de carga
@@ -2094,7 +2187,7 @@ function celdaDia(dateStr, role, displayName, sustitutoNombre, esBaja){
   const cubierta = !!sustitutoNombre;
   const claseColor = cubierta ? 'role-v' : 'role-'+role;
   const dotClase = cubierta ? 'v' : role;
-  return `<div class="cal-day mini ${claseColor}">
+  return `<div class="cal-day mini ${claseColor}${claseDia(dateStr)}">
     <div class="num">${dateStr.slice(8)}/${dateStr.slice(5,7)}</div>
     <div><span class="dot ${dotClase}"></span>${cubierta ? (esBaja?'Baja':'Vacaciones') : label}${sustitutoNombre?' · '+sustitutoNombre.split(' ')[0]:''}</div>
   </div>`;
@@ -2147,7 +2240,7 @@ function renderCalendario(){
             if(ausencia && role!=='n'){ dn = ausencia.sustitutoId ? empleadoById(ausencia.sustitutoId).nombre.slice(0,4) : '¿?'; }
             if(role==='m') mName=dn; if(role==='t') tName=dn;
           });
-          cells += `<div class="cal-day mini"><div class="num">${day}</div><div><span class="dot m"></span>${mName}</div><div><span class="dot t"></span>${tName}</div></div>`;
+          cells += `<div class="cal-day mini${claseDia(dateStr)}"><div class="num">${day}</div><div><span class="dot m"></span>${mName}</div><div><span class="dot t"></span>${tName}</div></div>`;
         }
         blocks += `<div class="month-block"><h3>${MESES[m]}</h3><div class="month-mini-grid">${DIAS_SEMANA.map(d=>`<div class="cal-head">${d}</div>`).join('')}${cells}</div></div>`;
       }
@@ -2183,7 +2276,7 @@ function renderCalendario(){
         if(sinCobertura.length) avisoHtml += `<div class="small" style="color:var(--danger);">⚠ ${sinCobertura.join(', ')}</div>`;
         const festivo = esFestivo(dateStr);
         const festivoHtml = festivo ? `<div class="small" style="color:var(--accent);">★ ${festivo.nombre}</div>` : '';
-        cells += `<div class="cal-day${warnClass}" ${tipTxt?`title="${tipTxt}"`:''}><div class="num">${day}</div><div class="shift-line"><span><span class="dot m"></span>${mName||'—'}</span></div><div class="shift-line"><span><span class="dot t"></span>${tName||'—'}</span></div>${avisoHtml}${festivoHtml}</div>`;
+        cells += `<div class="cal-day${warnClass}${claseDia(dateStr)}" ${tipTxt?`title="${tipTxt}"`:''}><div class="num">${day}</div><div class="shift-line"><span><span class="dot m"></span>${mName||'—'}</span></div><div class="shift-line"><span><span class="dot t"></span>${tName||'—'}</span></div>${avisoHtml}${festivoHtml}</div>`;
       }
       contenido = `<div class="grid-cal">${cells}</div>`;
     }
@@ -2468,6 +2561,14 @@ function renderAjustes(){
 // ---------- Handlers ----------
 function attachHandlers(){
   document.querySelectorAll('.tab-btn[data-tab]').forEach(b=>{ b.onclick = ()=>{ activeTab=b.dataset.tab; sidebarAbierto=false; render(); }; });
+  const btnTema = document.getElementById('btn-tema');
+  if(btnTema) btnTema.onclick = ()=>{
+    const claro = document.documentElement.getAttribute('data-tema')==='claro';
+    if(claro) document.documentElement.removeAttribute('data-tema'); else document.documentElement.setAttribute('data-tema','claro');
+    try{ localStorage.setItem('tema', claro?'oscuro':'claro'); }catch(e){}
+  };
+  const btnIrCopia = document.getElementById('btn-ir-copia');
+  if(btnIrCopia) btnIrCopia.onclick = ()=>{ activeTab='ajustes'; render(); };
   const logoutBtn = document.getElementById('btn-logout');
   if(logoutBtn) logoutBtn.onclick = ()=>{ cerrarSesion(); };
   const bCrearTodos = document.getElementById('btn-crear-accesos-todos');
@@ -3027,7 +3128,8 @@ function attachHandlers(){
     cargarAdmins();
     document.getElementById('btn-anadir-admin').onclick = crearAdministrador;
     document.getElementById('btn-cambiar-mi-pass').onclick = cambiarMiPassword;
-    document.getElementById('btn-exportar').onclick = ()=>{
+    document.getElementById('btn-exportar').onclick = async ()=>{
+      state.config.copiaFecha = Date.now();
       const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -3035,6 +3137,7 @@ function attachHandlers(){
       document.body.appendChild(a); a.click(); document.body.removeChild(a);
       URL.revokeObjectURL(url);
       showToast('Copia descargada');
+      try{ await saveState(); }catch(e){}
     };
     document.getElementById('btn-importar').onclick = ()=>{ document.getElementById('inp-importar-archivo').click(); };
     document.getElementById('inp-importar-archivo').onchange = async (e)=>{
