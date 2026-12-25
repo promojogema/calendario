@@ -506,6 +506,7 @@ function proyeccionEmpleado(emp){
   return JSON.stringify({
     v:1,
     emp:{ id:emp.id, nombre:emp.nombre, salaId:emp.salaId||null, turnoId:pl.id },
+    vacActivas: emp.salaId ? true : !!emp.vacacionesActivas,
     sala: sala ? { id:sala.id, nombre:sala.nombre } : null,
     plantilla:{ id:pl.id, nombre:pl.nombre, secuencia:pl.secuencia, anchorDate:pl.anchorDate },
     solicitudes:sols, sustitutos:Object.values(subs), coberturas,
@@ -513,7 +514,8 @@ function proyeccionEmpleado(emp){
     periodosPermitidos: state.periodosPermitidos || [],
     puntosPreferencia: state.config.puntosPreferencia,
     mostrarVacacionesEmpleados: !!state.config.mostrarVacacionesEmpleados,
-    diasPeriodo: state.config.diasPeriodo || 12
+    diasPeriodo: state.config.diasPeriodo || 12,
+    aviso: state.config.avisoVacaciones || ''
   });
 }
 async function publicarProyecciones(){
@@ -532,7 +534,7 @@ async function publicarProyecciones(){
 }
 function construirEstadoEmpleado(pub, prefs){
   DIAS_PERIODO = pub.diasPeriodo || 12;
-  const emp = Object.assign({ preferencias:prefs, bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }, pub.emp);
+  const emp = Object.assign({ vacacionesActivas: !!pub.vacActivas, preferencias:prefs, bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }, pub.emp);
   const subs = (pub.sustitutos||[]).map(s=>({ id:s.id, nombre:s.nombre, salaId:null, turnoId:emp.turnoId, preferencias:[], bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }));
   return {
     salas: pub.sala ? [{ id:pub.sala.id, nombre:pub.sala.nombre, miembros:[emp.id] }] : [],
@@ -544,7 +546,7 @@ function construirEstadoEmpleado(pub, prefs){
     compensaciones:[], festivos:[], historial:[], administradores:[],
     periodosPermitidos: pub.periodosPermitidos || [],
     config:{ pesoAntiguedad:10, penalizacionRepeticion:15, puntosPreferencia: pub.puntosPreferencia || [20,15,10,5,3,1],
-             passwordAdmin:'', mostrarVacacionesEmpleados: !!pub.mostrarVacacionesEmpleados, diasLaborablesEsperados:232, diasPeriodo: pub.diasPeriodo || 12 },
+             passwordAdmin:'', mostrarVacacionesEmpleados: !!pub.mostrarVacacionesEmpleados, diasLaborablesEsperados:232, diasPeriodo: pub.diasPeriodo || 12, avisoVacaciones: pub.aviso || '' },
     nextSolId:1
   };
 }
@@ -697,6 +699,10 @@ function mensajeAcceso(emp){
 function exportarAccesosCSV(){
   const filas = state.empleados.map(e=>[e.nombre, salaNombre(e.salaId), e.accesoCodigo||'']);
   descargarCSV('accesos-'+todayStr()+'.csv', ['Empleado','Sala','Código de acceso'], filas);
+}
+function bloqueVacacionesSustituto(e){
+  if(e.salaId) return '';
+  return `<div class="field"><label>Vacaciones</label><label style="display:flex; gap:8px; align-items:center; font-size:13px;"><input type="checkbox" data-vac-activas="${e.id}" ${e.vacacionesActivas?'checked':''}> Mostrarle su apartado de pedir vacaciones</label></div>`;
 }
 function bloqueAcceso(e){
   if(e.accesoCodigo){
@@ -851,7 +857,8 @@ function sustitutoOcupado(sustitutoId, fechaInicio, fechaFin, ignorarSolId){
   return state.solicitudes.some(s => s.estado==='aprobada' && s.id!==ignorarSolId && s.sustitutoId===sustitutoId && overlaps(fechaInicio,fechaFin,s.fechaInicio,s.fechaFin));
 }
 function sustitutosDisponibles(salaId, fechaInicio, fechaFin, ignorarSolId){
-  return state.empleados.filter(e => !e.salaId && e.salasConocidas.includes(salaId) && !sustitutoOcupado(e.id, fechaInicio, fechaFin, ignorarSolId));
+  return state.empleados.filter(e => !e.salaId && e.salasConocidas.includes(salaId) && !sustitutoOcupado(e.id, fechaInicio, fechaFin, ignorarSolId)
+    && !state.solicitudes.some(s=>s.estado==='aprobada' && s.id!==ignorarSolId && s.empleadoId===e.id && overlaps(fechaInicio,fechaFin,s.fechaInicio,s.fechaFin)));
 }
 
 // ¿Esta persona (cualquier empleado) ya está ausente o ya cubriendo otra cosa esas fechas?
@@ -1016,6 +1023,13 @@ function asignarBloque(empleadoId, fechaInicio, rankIndex, coberturaManual){
   const fechaFin = addDays(fechaInicio, DIAS_PERIODO-1);
   if(!dentroDePeriodoPermitido(fechaInicio, fechaFin)){
     return { ok:false, motivo:'Ese bloque cae fuera de los periodos de vacaciones permitidos por la empresa.' };
+  }
+  if(!empleado.salaId){
+    if(personaOcupada(empleadoId, fechaInicio, fechaFin)) return { ok:false, motivo:'Esa persona ya está ausente o cubriendo a alguien esas fechas.' };
+    const puntosS = calcularPuntos(empleado, fechaInicio, rankIndex);
+    const solS = { id:'s'+(state.nextSolId++), tipo:'vacaciones', empleadoId, fechaInicio, fechaFin, estado:'aprobada', puntos:puntosS, rankIndex, sustitutoId:null, coberturaTipo:null, creadoEn: Date.now() };
+    state.solicitudes.push(solS);
+    return { ok:true, sol:solS, sustituto:null };
   }
   if(!esInicioValidoDeBloque(empleadoId, fechaInicio)){
     return { ok:false, motivo:'Esa fecha cae a mitad de un bloque de trabajo — tiene que empezar el primer día de mañana o tarde de esa persona.' };
@@ -1356,6 +1370,14 @@ function attachLoginHandlers(){
 
 // ---------- Vista empleado ----------
 function fmtDM(f){ return f.slice(8)+'/'+f.slice(5,7); }
+// Turno de una persona ese día; un sustituto solo "trabaja" los días que cubre a alguien
+function rolPropio(emp, f){
+  if(emp.salaId) return rolDia(emp, f);
+  const c = coberturaDelDia(f); if(c) return c.rol;
+  const s = state.solicitudes.find(x=>x.estado==='aprobada' && x.sustitutoId===emp.id && f>=x.fechaInicio && (!x.fechaFin || f<=x.fechaFin));
+  if(s){ const cub = empleadoById(s.empleadoId); if(cub){ const r = rolDia(cub, f); if(r==='m'||r==='t') return r; } }
+  return 'n';
+}
 function coberturaDelDia(f){
   for(const c of (state.coberturas||[])){
     if(c.desde<=f && (!c.hasta || f<=c.hasta)){
@@ -1366,7 +1388,7 @@ function coberturaDelDia(f){
   return null;
 }
 function estadoDelDia(emp, f){
-  const aus = emp.salaId ? ausenciaEnFecha(emp.id, f) : null;
+  const aus = ausenciaEnFecha(emp.id, f);
   if(aus) return { cls:'v', txt: aus.tipo==='baja'?'De baja':'De vacaciones', sub:'', letra:'V', pill:'v' };
   const cob = coberturaDelDia(f);
   if(cob) return { cls:cob.rol, txt: (cob.rol==='m'?'Mañana':'Tarde')+' · cubres', sub: cob.sala+' · a '+cob.cubre, letra: cob.rol==='m'?'M':'T', pill:cob.rol };
@@ -1431,14 +1453,13 @@ function renderCambiarCodigo(){
 }
 function renderMisPreferencias(){
   const emp = empleadoById(session.empleadoId);
-  if(!emp.salaId) return renderHoyEmpleado() + renderMisCoberturas() + renderCambiarCodigo();
+  if(!emp.salaId && !emp.vacacionesActivas) return renderHoyEmpleado() + renderMisCoberturas() + renderCambiarCodigo();
+  if(!emp.salaId) return renderHoyEmpleado() + renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
   return renderHoyEmpleado() + renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
 }
+const AVISO_VAC_DEFECTO = "Las vacaciones son un periodo de descanso: se piden eligiendo solo el día de inicio, y no sustituyen a los días de trabajo. Lo que pidas es una preferencia, no una concesión: la administración confirma las fechas finales según las necesidades del servicio.";
 function renderMisPreferenciasBase(){
   const emp = empleadoById(session.empleadoId);
-  if(!emp.salaId){
-    return `<div class="card"><h2>Hola, ${emp.nombre}</h2><p class="subtle-note">Eres sustituto y no tienes una sala fija, así que no aplica el sistema de preferencias de vacaciones por ahora. Habla con administración.</p></div>`;
-  }
   const sala = salaById(emp.salaId);
   const hoy = new Date();
   const anioActual = hoy.getFullYear(), mesActual = hoy.getMonth();
@@ -1449,7 +1470,7 @@ function renderMisPreferenciasBase(){
   let proximosCells = '';
   for(let day=1; day<=5; day++){
     const dateStr = `${anioMesSiguiente}-${String(mesSiguiente+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const role = rolDia(emp, dateStr);
+    const role = rolPropio(emp, dateStr);
     const ausencia = ausenciaEnFecha(emp.id, dateStr);
     const sustitutoNombre = (ausencia && role!=='n' && ausencia.sustitutoId) ? empleadoById(ausencia.sustitutoId).nombre : null;
     proximosCells += celdaDia(dateStr, role, '', sustitutoNombre, ausencia && ausencia.tipo==='baja');
@@ -1462,7 +1483,7 @@ function renderMisPreferenciasBase(){
       const asignada = state.solicitudes.some(s=>s.empleadoId===emp.id && s.estado==='aprobada' && s.fechaInicio===val);
       if(asignada) estadoTxt = `<span class="badge aprobada">Asignada</span>`;
       else if(!dentroDePeriodoPermitido(val, addDays(val, DIAS_PERIODO-1))) estadoTxt = `<span class="badge conflicto">Fuera de fechas permitidas</span>`;
-      else if(!esInicioValidoDeBloque(emp.id, val)) estadoTxt = `<span class="badge conflicto">Empieza a mitad de turno</span>`;
+      else if(emp.salaId && !esInicioValidoDeBloque(emp.id, val)) estadoTxt = `<span class="badge conflicto">Empieza a mitad de turno</span>`;
       else estadoTxt = `<span class="badge pendiente">Pendiente</span>`;
     }
     prefRows += `<div class="pref-row"><span class="rank-label"><span class="rank-pill">${i+1}º</span>${cfg.puntosPreferencia[i]} pts</span><input type="date" data-pref-idx="${i}" value="${val}" min="${todayStr()}"><span class="muted small" data-fin-idx="${i}">${val ? 'Periodo vacacional hasta el '+fmtDM(addDays(val, DIAS_PERIODO-1)) : ''}</span>${estadoTxt}</div>`;
@@ -1477,9 +1498,10 @@ function renderMisPreferenciasBase(){
     </tr>`).join('') || `<tr><td colspan="2" class="muted">Todavía no tienes ninguna aprobada.</td></tr>`) : '';
 
   return `
+    <div class="card" style="border-left:4px solid var(--accent, #4f8cff);"><h2 style="margin-top:0;">📌 Cómo funcionan las vacaciones</h2><p class="subtle-note" style="margin:0;">${(state.config.avisoVacaciones||AVISO_VAC_DEFECTO).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</p></div>
     <div class="card">
       <h2>Hola, ${emp.nombre}</h2>
-      <p class="subtle-note">Tu sala: ${sala.nombre}. Elige el día en que quieres empezar tu periodo vacacional: el final se calcula solo. Ordena tus 6 opciones: la 1ª es la que más te interesa.</p>
+      <p class="subtle-note">${sala ? 'Tu sala: '+sala.nombre+'. ' : 'Cubres donde haga falta. '}Elige el día en que quieres empezar tu periodo vacacional: el final se calcula solo. Ordena tus 6 opciones: la 1ª es la que más te interesa.</p>
       ${state.periodosPermitidos.length>0 ? `<p class="subtle-note">Fechas abiertas para pedir vacaciones ahora mismo: ${state.periodosPermitidos.map(p=>p.nombre+' ('+p.fechaInicio+' a '+p.fechaFin+')').join(' · ')}. Fuera de esas fechas no se podrá asignar.</p>` : ''}
       <div style="margin-top:14px;">${prefRows}</div>
       <button class="primary" id="btn-guardar-prefs" style="margin-top:8px;">Guardar mis preferencias</button>
@@ -1888,7 +1910,7 @@ function resumenTrabajoAnual(empleado, year){
 }
 
 function contarAsignacionesPendientes(){
-  return state.empleados.filter(e=>e.salaId && e.preferencias.some(p=>p.fechaInicio) &&
+  return state.empleados.filter(e=>e.preferencias.some(p=>p.fechaInicio) &&
     !e.preferencias.some(p=>p.fechaInicio && state.solicitudes.some(s=>s.empleadoId===e.id && s.estado==='aprobada' && s.fechaInicio===p.fechaInicio))
   ).length;
 }
@@ -1913,8 +1935,9 @@ function sugerirFechaAlternativa(empleadoId, fechaPreferida){
 }
 
 function renderAsignacion(){
-  const rows = state.empleados.filter(e=>e.salaId).map(emp=>{
-    const sala = salaById(emp.salaId);
+  const rows = state.empleados.filter(e=>e.salaId || e.preferencias.some(p=>p.fechaInicio)).map(emp=>{
+    const sala = salaById(emp.salaId) || { nombre:'Sustituto' };
+    const esSust = !emp.salaId;
     if(emp.preferencias.length===0){
       return `<tr><td>${emp.nombre}<br><span class="muted small">${sala.nombre}</span></td><td colspan="2" class="muted">Todavía no ha enviado sus preferencias.</td><td></td></tr>`;
     }
@@ -1924,8 +1947,9 @@ function renderAsignacion(){
       const fechaFin = addDays(p.fechaInicio, DIAS_PERIODO-1);
       const yaAsignado = state.solicitudes.find(s=>s.empleadoId===emp.id && s.estado==='aprobada' && s.fechaInicio===p.fechaInicio);
       const permitido = dentroDePeriodoPermitido(p.fechaInicio, fechaFin);
-      const inicioValido = esInicioValidoDeBloque(emp.id, p.fechaInicio);
-      const disponibles = (permitido && inicioValido) ? sustitutosDisponibles(emp.salaId, p.fechaInicio, fechaFin) : [];
+      const inicioValido = esSust ? true : esInicioValidoDeBloque(emp.id, p.fechaInicio);
+      const disponibles = esSust ? ((permitido && !personaOcupada(emp.id, p.fechaInicio, fechaFin)) ? [emp] : [])
+        : ((permitido && inicioValido) ? sustitutosDisponibles(emp.salaId, p.fechaInicio, fechaFin) : []);
       const pts = calcularPuntos(emp, p.fechaInicio, idx);
       let estadoTxt;
       let avisoBalance = '';
@@ -1934,6 +1958,11 @@ function renderAsignacion(){
         const esDelBorrador = borradorPendiente && resultadoAutoAsignacion && resultadoAutoAsignacion.some(r=>r.solId===yaAsignado.id);
         estadoTxt = `<span class="badge aprobada">Asignado</span>${esDelBorrador ? ` <button class="ghost" data-deshacer-borrador="${yaAsignado.id}">✕ Deshacer (borrador)</button>` : ''}`;
         algunaViable = true;
+      }
+      else if(esSust){
+        estadoTxt = !permitido ? `<span class="badge conflicto">Fuera de periodo permitido</span>`
+          : disponibles.length===0 ? `<span class="badge conflicto">Está ausente o cubriendo a alguien esas fechas</span>`
+          : `<button class="ghost" data-asignar="${emp.id}" data-fecha="${p.fechaInicio}" data-rank="${idx}">Asignar</button>`;
       }
       else if(!permitido) estadoTxt = `<span class="badge conflicto">Fuera de periodo permitido</span>`;
       else if(!inicioValido) estadoTxt = `<span class="badge conflicto">Empieza a mitad de turno</span>`;
@@ -1958,7 +1987,7 @@ function renderAsignacion(){
         <td>${estadoTxt}${avisoBalance}${avisoPrioridad}</td>
       </tr>`;
     }).join('');
-    const sugerirBtn = !algunaViable ? `<tr><td colspan="4"><button class="ghost" data-sugerir-fecha="${emp.id}" data-base="${emp.preferencias[0].fechaInicio||todayStr()}">💡 Ninguna de sus 6 vale — sugerir fecha libre más cercana</button></td></tr>` : '';
+    const sugerirBtn = (!algunaViable && !esSust) ? `<tr><td colspan="4"><button class="ghost" data-sugerir-fecha="${emp.id}" data-base="${emp.preferencias[0].fechaInicio||todayStr()}">💡 Ninguna de sus 6 vale — sugerir fecha libre más cercana</button></td></tr>` : '';
     return `<tr><td colspan="4" style="background:var(--surface2); font-weight:600;">${emp.nombre} — ${sala.nombre}
       <button class="ghost" data-bonus="${emp.id}" style="float:right;">Puntos extra</button>
     </td></tr>${choiceRows}${sugerirBtn}`;
@@ -2201,7 +2230,7 @@ function renderMesGrid(empleado, year, month){
   for(let i=0;i<startOffset;i++) cells += `<div></div>`;
   for(let day=1; day<=daysInMonth; day++){
     const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const role = rolDia(empleado, dateStr);
+    const role = rolPropio(empleado, dateStr);
     const ausencia = ausenciaEnFecha(empleado.id, dateStr);
     const sustitutoNombre = (ausencia && role!=='n' && ausencia.sustitutoId) ? empleadoById(ausencia.sustitutoId).nombre : null;
     cells += celdaDia(dateStr, role, '', sustitutoNombre, ausencia && ausencia.tipo==='baja');
@@ -2386,7 +2415,7 @@ function renderEquipos(){
         <div class="row">
           <div class="field"><label>Nombre</label><input data-emp="${e.id}" data-field="nombre" value="${e.nombre}"></div>
           <div class="field"><label>Fecha de ingreso</label><input type="date" data-emp="${e.id}" data-field="fechaIngreso" value="${e.fechaIngreso}"></div>
-          ${bloqueAcceso(e)}
+          ${bloqueAcceso(e)}${bloqueVacacionesSustituto(e)}
           <div class="field"><label>Sala fija</label><select data-mover-sala="${e.id}">${opts}</select></div>
           <div class="field"><label>Turno</label><select data-emp="${e.id}" data-field="turnoId">${turnoOpts}</select></div>
           <button class="ghost danger-ghost" data-eliminar-emp="${e.id}">Eliminar</button>
@@ -2436,7 +2465,7 @@ function renderSustitutos(){
       <div class="row">
         <div class="field"><label>Nombre</label><input data-emp="${e.id}" data-field="nombre" value="${e.nombre}"></div>
         <div class="field"><label>Fecha de ingreso</label><input type="date" data-emp="${e.id}" data-field="fechaIngreso" value="${e.fechaIngreso}"></div>
-        ${bloqueAcceso(e)}
+        ${bloqueAcceso(e)}${bloqueVacacionesSustituto(e)}
         <div class="field"><label>Pasar a sala fija</label><select data-mover-sala="${e.id}">${salaOpts}</select></div>
         <button class="ghost danger-ghost" data-eliminar-emp="${e.id}">Eliminar</button>
       </div>
@@ -2505,6 +2534,11 @@ function renderAjustes(){
       </div>
     </div>
     <div class="card">
+      <h2>Aviso de vacaciones para todos</h2>
+      <textarea id="cfg-aviso-vac" rows="4" style="width:100%; background:var(--surface2); border:1px solid var(--border); color:var(--text); border-radius:7px; padding:8px 10px; font-family:inherit; font-size:13px;">${(c.avisoVacaciones||AVISO_VAC_DEFECTO).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea>
+      <p class="subtle-note">Este texto lo ven todos los empleados (y el sustituto, si le activas las vacaciones) encima de sus fechas. Escríbelo corto y claro.</p>
+    </div>
+    <div class="card">
       <h2>Duración del periodo vacacional</h2>
       <div class="row"><div class="field" style="width:100px;"><label>Días</label><input type="number" id="cfg-dias-periodo" min="1" max="60" value="${c.diasPeriodo||12}"></div></div>
       <p class="subtle-note">Es lo que dura cada periodo de vacaciones. Los empleados solo eligen el día de inicio y el final se calcula con este número. Si lo cambias, afecta a las asignaciones y avisos nuevos; los periodos que ya tengas aprobados se quedan como están.</p>
@@ -2561,6 +2595,14 @@ function renderAjustes(){
 // ---------- Handlers ----------
 function attachHandlers(){
   document.querySelectorAll('.tab-btn[data-tab]').forEach(b=>{ b.onclick = ()=>{ activeTab=b.dataset.tab; sidebarAbierto=false; render(); }; });
+  document.querySelectorAll('[data-vac-activas]').forEach(chk=>{
+    chk.onchange = async ()=>{
+      const e = empleadoById(chk.dataset.vacActivas); if(!e) return;
+      e.vacacionesActivas = chk.checked;
+      registrarHistorial((chk.checked?'Activó':'Ocultó')+' el apartado de vacaciones de '+e.nombre);
+      await saveState(); showToast(chk.checked ? 'Ahora '+e.nombre+' puede pedir vacaciones' : 'Apartado de vacaciones oculto'); render();
+    };
+  });
   const btnTema = document.getElementById('btn-tema');
   if(btnTema) btnTema.onclick = ()=>{
     const claro = document.documentElement.getAttribute('data-tema')==='claro';
@@ -2703,7 +2745,7 @@ function attachHandlers(){
       try{ await fbDB.ref('preferencias/'+emp.id).set(JSON.stringify(prefs)); }
       catch(err){ showToast('⚠ No se pudo guardar: '+((err && err.message) || err)); return; }
       const fueraPeriodo = prefs.filter(p=>p.fechaInicio && !dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio, DIAS_PERIODO-1)));
-      const fueraInicio = prefs.filter(p=>p.fechaInicio && dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio, DIAS_PERIODO-1)) && !esInicioValidoDeBloque(emp.id, p.fechaInicio));
+      const fueraInicio = prefs.filter(p=>p.fechaInicio && dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio, DIAS_PERIODO-1)) && emp.salaId && !esInicioValidoDeBloque(emp.id, p.fechaInicio));
       if(fueraPeriodo.length>0 || fueraInicio.length>0){
         const partes = [];
         if(fueraPeriodo.length) partes.push(fueraPeriodo.length+' fuera de lo permitido');
@@ -2729,9 +2771,9 @@ function attachHandlers(){
       btn.onclick = async ()=>{
         const res = asignarBloque(btn.dataset.asignar, btn.dataset.fecha, Number(btn.dataset.rank));
         if(!res.ok){ showToast(res.motivo); return; }
-        ultimoMensajeGenerado = generarMensajeCobertura(res.sol);
+        if(res.sustituto) ultimoMensajeGenerado = generarMensajeCobertura(res.sol);
         registrarHistorial('Asignó vacaciones a '+empleadoById(btn.dataset.asignar).nombre+' ('+btn.dataset.fecha+' → '+res.sol.fechaFin+')');
-        await saveState(); showToast('Bloque asignado — '+res.sustituto.nombre+' cubrirá esos días'); render();
+        await saveState(); showToast(res.sustituto ? 'Bloque asignado — '+res.sustituto.nombre+' cubrirá esos días' : 'Vacaciones asignadas'); render();
       };
     });
     document.querySelectorAll('[data-asignar-companero]').forEach(btn=>{
@@ -3118,6 +3160,7 @@ function attachHandlers(){
     });
     document.getElementById('cfg-antiguedad').onchange = async e=>{ state.config.pesoAntiguedad = Number(e.target.value); await saveState(); showToast('Guardado'); };
     document.getElementById('cfg-penalizacion').onchange = async e=>{ state.config.penalizacionRepeticion = Number(e.target.value); await saveState(); showToast('Guardado'); };
+    document.getElementById('cfg-aviso-vac').onchange = async e=>{ state.config.avisoVacaciones = e.target.value.trim().slice(0,400); await saveState(); showToast('Aviso guardado'); };
     document.getElementById('cfg-dias-periodo').onchange = async e=>{
       const n = Math.round(Number(e.target.value));
       if(!(n>=1 && n<=60)){ showToast('Pon un número de días entre 1 y 60'); e.target.value = state.config.diasPeriodo||12; return; }
