@@ -1453,12 +1453,13 @@ function renderCambiarCodigo(){
 }
 function renderMisPreferencias(){
   const emp = empleadoById(session.empleadoId);
-  if(!emp.salaId && !emp.vacacionesActivas) return renderHoyEmpleado() + renderMisCoberturas() + renderCambiarCodigo();
+  if(!emp.salaId && !emp.vacacionesActivas) return renderHoyEmpleado() + renderMisCoberturas() + renderMisPreferenciasBase({soloCalendario:true}) + renderCambiarCodigo();
   if(!emp.salaId) return renderHoyEmpleado() + renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
   return renderHoyEmpleado() + renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
 }
 const AVISO_VAC_DEFECTO = "Las vacaciones son un periodo de descanso: se piden eligiendo solo el día de inicio, y no sustituyen a los días de trabajo. Lo que pidas es una preferencia, no una concesión: la administración confirma las fechas finales según las necesidades del servicio.";
-function renderMisPreferenciasBase(){
+function renderMisPreferenciasBase(opts){
+  opts = opts || {};
   const emp = empleadoById(session.empleadoId);
   const sala = salaById(emp.salaId);
   const hoy = new Date();
@@ -1468,7 +1469,7 @@ function renderMisPreferenciasBase(){
   const nombreMesSiguiente = MESES[mesSiguiente];
   const gridMesActual = renderMesGrid(emp, anioActual, mesActual);
   let proximosCells = '';
-  for(let day=1; day<=5; day++){
+  for(let day=1; day<=10; day++){
     const dateStr = `${anioMesSiguiente}-${String(mesSiguiente+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const role = rolPropio(emp, dateStr);
     const ausencia = ausenciaEnFecha(emp.id, dateStr);
@@ -1497,7 +1498,7 @@ function renderMisPreferenciasBase(){
       <td>${s.fechaInicio} → ${s.fechaFin||'en curso'}</td>
     </tr>`).join('') || `<tr><td colspan="2" class="muted">Todavía no tienes ninguna aprobada.</td></tr>`) : '';
 
-  return `
+  const parteVac = opts.soloCalendario ? '' : `
     <div class="card" style="border-left:4px solid var(--accent, #4f8cff);"><h2 style="margin-top:0;">📌 Cómo funcionan las vacaciones</h2><p class="subtle-note" style="margin:0;">${(state.config.avisoVacaciones||AVISO_VAC_DEFECTO).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</p></div>
     <div class="card">
       <h2>Hola, ${emp.nombre}</h2>
@@ -1512,13 +1513,16 @@ function renderMisPreferenciasBase(){
       <h2>Tus vacaciones/bajas aprobadas</h2>
       <table><thead><tr><th>Tipo</th><th>Fechas</th></tr></thead><tbody>${filasMisAusencias}</tbody></table>
     </div>` : ''}
+  `;
+  return `
+    ${parteVac}
     <div class="card">
       <h2>Tu horario — ${nombreMesActual}</h2>
       ${gridMesActual}
       <div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot n"></span>Libre</span><span><span class="dot v"></span>Vacaciones/baja</span></div>
     </div>
     <div class="card">
-      <h2>Primeros días de ${nombreMesSiguiente}</h2>
+      <h2>Primeros 10 días de ${nombreMesSiguiente}</h2>
       <div class="grid-cal" style="grid-template-columns:repeat(5,1fr);">${proximosCells}</div>
     </div>
   `;
