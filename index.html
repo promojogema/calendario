@@ -633,7 +633,7 @@ async function accionCrearAcceso(empId, regenerar){
 }
 function mensajeAcceso(emp){
   const url = location.origin + location.pathname.replace(/index\.html$/, '');
-  return 'Hola '+emp.nombre+', este es tu acceso al calendario de turnos y vacaciones:\n'+url+'\nPulsa "Soy empleado" y escribe este código: '+emp.accesoCodigo;
+  return 'Hola '+emp.nombre+', este es tu acceso al calendario de turnos y vacaciones:\n'+url+'\nPulsa "Soy empleado" y escribe este código: '+emp.accesoCodigo+'\nCuando entres puedes cambiarlo por otro de 10 números que empiece igual.';
 }
 function exportarAccesosCSV(){
   const filas = state.empleados.map(e=>[e.nombre, salaNombre(e.salaId), e.accesoCodigo||'']);
@@ -641,7 +641,7 @@ function exportarAccesosCSV(){
 }
 function bloqueAcceso(e){
   if(e.accesoCodigo){
-    return `<div class="field"><label>Acceso</label><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><code style="font-size:15px; letter-spacing:1px;">${e.accesoCodigo}</code><button class="ghost" data-copiar-acceso="${e.id}">📋 Copiar mensaje</button><button class="ghost" data-whatsapp-acceso="${e.id}">💬 WhatsApp</button><button class="ghost" data-regenerar-acceso="${e.id}">🔄 Código nuevo</button></div></div>`;
+    return `<div class="field"><label>Acceso (código inicial)</label><div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;"><code style="font-size:15px; letter-spacing:1px;">${e.accesoCodigo}</code><button class="ghost" data-copiar-acceso="${e.id}">📋 Copiar mensaje</button><button class="ghost" data-whatsapp-acceso="${e.id}">💬 WhatsApp</button><button class="ghost" data-regenerar-acceso="${e.id}">🔄 Código nuevo</button></div></div>`;
   }
   return `<div class="field"><label>Acceso</label><button class="ghost" data-crear-acceso="${e.id}">➕ Crear acceso</button></div>`;
 }
@@ -1314,10 +1314,16 @@ function renderMisCoberturas(){
     : `<p class="subtle-note">No tienes días de cobertura en los próximos 60 días.</p>`;
   return `<div class="card"><h2>${esSustituto ? 'Hola, '+emp.nombre+' · ' : ''}🔁 Dónde te toca cubrir</h2><p class="subtle-note">Próximos 60 días. Si algo cambia, aquí se actualiza solo.</p>${cuerpo}</div>`;
 }
+function renderCambiarCodigo(){
+  const pref = ((fbAuth.currentUser && fbAuth.currentUser.email) || '').slice(1,4);
+  return `<div class="card"><h2>🔑 Cambiar mi código</h2>
+    <p class="subtle-note">Puedes poner uno que recuerdes mejor. Tiene que ser de <b>10 números</b> y empezar igual que el tuyo actual (<b>${pref}</b>). No uses tu fecha de nacimiento, tu DNI ni números seguidos.</p>
+    <div class="row"><input id="inp-codigo-nuevo" inputmode="numeric" maxlength="10" placeholder="10 números" autocomplete="off" style="max-width:200px;"><button class="primary" id="btn-cambiar-codigo">Guardar mi código nuevo</button></div></div>`;
+}
 function renderMisPreferencias(){
   const emp = empleadoById(session.empleadoId);
-  if(!emp.salaId) return renderMisCoberturas();
-  return renderMisCoberturas() + renderMisPreferenciasBase();
+  if(!emp.salaId) return renderMisCoberturas() + renderCambiarCodigo();
+  return renderMisCoberturas() + renderMisPreferenciasBase() + renderCambiarCodigo();
 }
 function renderMisPreferenciasBase(){
   const emp = empleadoById(session.empleadoId);
@@ -2524,6 +2530,21 @@ function attachHandlers(){
   if(overlayFinBaja) overlayFinBaja.onclick = (e)=>{ if(e.target.id==='modal-fin-baja-overlay'){ modalFinBaja=null; render(); } };
 
   if(session.role==='empleado'){
+    const _bc = document.getElementById('btn-cambiar-codigo');
+    if(_bc) _bc.onclick = async ()=>{
+      const val = (document.getElementById('inp-codigo-nuevo').value||'').trim();
+      const pref = ((fbAuth.currentUser && fbAuth.currentUser.email) || '').slice(1,4);
+      if(!/^\d{10}$/.test(val)){ showToast('Tienen que ser 10 números'); return; }
+      if(!val.startsWith(pref)){ showToast('Tiene que empezar por '+pref); return; }
+      if(new Set(val.split('')).size<4 || '01234567890123456789'.includes(val) || '98765432109876543210'.includes(val)){ showToast('Ese código es demasiado fácil de adivinar'); return; }
+      try{
+        await fbAuth.currentUser.updatePassword(val);
+        document.getElementById('inp-codigo-nuevo').value = '';
+        showToast('Código cambiado. Úsalo la próxima vez que entres');
+      }catch(e){
+        showToast(e && e.code==='auth/requires-recent-login' ? 'Por seguridad, cierra sesión, vuelve a entrar y repite el cambio' : '⚠ '+mensajeErrorAuth(e));
+      }
+    };
     const _bg = document.getElementById('btn-guardar-prefs'); if(_bg) _bg.onclick = async ()=>{
       const emp = empleadoById(session.empleadoId);
       const prefs = [];
