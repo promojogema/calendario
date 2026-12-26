@@ -20,7 +20,7 @@
     --success:#5fae7d; --success-soft:rgba(95,174,125,.14);
     --warn:#e0a95a; --warn-soft:rgba(224,169,90,.15);
     --m-color:#6db1ee; --t-color:#f59a56; --n-color:#62bd88;
-    --m-fondo:#2a68ab; --t-fondo:#b3560f; --n-fondo:#2a7549; --v-fondo:#7446b0; --b-fondo:#ad3344;
+    --m-fondo:#2a68ab; --t-fondo:#b3560f; --n-fondo:#2a7549; --v-fondo:#7446b0; --b-fondo:#ad3344; --x-fondo:#59626e;
     --v-color:#a06cd9; --v-soft:rgba(160,108,217,.16);
     --radius:10px;
   }
@@ -107,6 +107,8 @@
   .mini .turno{padding:1px 2px; font-size:9.5px; margin-top:2px; border-radius:4px;}
   .cal-day.mini[class*="role-"]{color:#fff; border:none; border-radius:9px; padding:6px 2px 7px;}
   .cal-day.mini.role-m{background:var(--m-fondo);} .cal-day.mini.role-t{background:var(--t-fondo);} .cal-day.mini.role-n{background:var(--n-fondo);} .cal-day.mini.role-v{background:var(--v-fondo);} .cal-day.mini.role-b{background:var(--b-fondo);}
+  .cal-day.mini.role-x{background:var(--x-fondo);} .cal-day.mini.role-x .que{white-space:normal; line-height:1.1; font-weight:500;} .legend .dot.x{background:var(--x-fondo);}
+  .hoy-bloque.x,.hoy-pill.x{background:var(--x-fondo); border-color:transparent;} .hoy-bloque.x *,.hoy-pill.x,.hoy-pill.x b{color:#fff;}
   .cal-day.mini[class*="role-"] .num{color:#fff; font-size:15px; font-weight:700; line-height:1.1; margin-bottom:2px;}
   .cal-day.mini[class*="role-"].festivo .num::after{color:#fff; font-size:10px;}
   .cal-day.mini .que{font-size:11px; font-weight:600; white-space:nowrap;}
@@ -1701,8 +1703,8 @@ function estadoDelDia(emp, f){
   if(aus) return { cls:cAus, txt: aus.tipo==='baja'?'De baja':aus.tipo==='devuelto'?'Libre (día devuelto)':'De vacaciones', sub:'', letra:{b:'B',n:'L',v:'V'}[cAus], pill:cAus };
   const cob = coberturaDelDia(f);
   if(cob) return { cls:cob.rol, txt: (cob.rol==='m'?'Mañana':'Tarde')+' · cubres', sub: cob.sala+' · a '+cob.cubre+(salaEn(emp,f) && ['m','t'].includes(rolDia(emp,f)) && rolDia(emp,f)!==cob.rol ? ' (además de tu turno de '+(rolDia(emp,f)==='m'?'mañana':'tarde')+')' : ''), letra: cob.rol==='m'?'M':'T', pill:cob.rol };
-  if(!salaEn(emp, f)) return { cls:'n', txt:'Sin cobertura', sub:'', letra:'–', pill:'' };
-  const r = rolDia(emp, f);
+  if(!salaEn(emp, f) && rolCelda(emp, f, 'n')==='x') return { cls:'x', txt:'Sin asignar', sub:'', letra:'–', pill:'x' };
+  const r = salaEn(emp, f) ? rolDia(emp, f) : 'n';
   const sala = salaById(salaEn(emp, f));
   return { cls:r, txt: r==='m'?'Mañana':r==='t'?'Tarde':'Libre', sub: r==='n' ? '' : (sala?sala.nombre:''), letra: r==='m'?'M':r==='t'?'T':'L', pill:r };
 }
@@ -1783,7 +1785,7 @@ function renderMisPreferenciasBase(opts){
     const role = rolPropio(emp, dateStr);
     const ausencia = ausenciaEnFecha(emp.id, dateStr);
     const sustitutoNombre = (ausencia && role!=='n' && ausencia.sustitutoId) ? empleadoById(ausencia.sustitutoId).nombre : null;
-    proximosCells += celdaDia(dateStr, role, ausencia, sustitutoNombre);
+    proximosCells += celdaDia(dateStr, rolCelda(emp, dateStr, role), ausencia, sustitutoNombre);
   }
   const cfg = state.config; let prefRows='';
   for(let i=0;i<6;i++){
@@ -1828,7 +1830,7 @@ function renderMisPreferenciasBase(opts){
     <div class="card">
       <h2>Tu horario — ${nombreMesActual}</h2>
       ${gridMesActual}
-      <div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot n"></span>Libre</span><span><span class="dot v"></span>Vacaciones</span><span><span class="dot b"></span>Baja</span></div>
+      <div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span>${emp.salaId?'':'<span><span class="dot x"></span>Sin asignar</span>'}<span><span class="dot n"></span>Libre</span><span><span class="dot v"></span>Vacaciones</span><span><span class="dot b"></span>Baja</span></div>
     </div>
     <div class="card">
       <h2>Primeros 10 días de ${nombreMesSiguiente}</h2>
@@ -2568,14 +2570,21 @@ function renderHuecos(){
 let calVista = 'sala'; // 'sala' | 'empleado'
 let calSalaSel = null;
 let calEmpSel = null;
-let calMonthSel = 5;
+let calMonthSel = new Date().getMonth();
 let calYearSel = new Date().getFullYear();
 let calAnioCompleto = false;
 
 function chipTurno(r, nombre){ const c = !nombre ? 'nadie' : /SIN CUBRIR|¿\?/.test(nombre) ? 'falta' : r; return `<div class="turno ${c}">${nombre||'—'}</div>`; }
+// Sin sala fija y sin cubrir a nadie: ni trabaja ni libra, está a la espera. Los descansos dentro de una cobertura sí son libres
+function rolCelda(emp, f, role){
+  if(role!=='n' || salaEn(emp, f)) return role;
+  const cubre = session.role==='empleado' ? (state.coberturas||[]).some(c=>f>=c.desde && (!c.hasta || f<=c.hasta))
+    : state.solicitudes.some(s=>s.estado==='aprobada' && s.sustitutoId===emp.id && f>=s.fechaInicio && (!s.fechaFin || f<=s.fechaFin));
+  return cubre ? 'n' : 'x';
+}
 function celdaDia(dateStr, role, ausencia, sustitutoNombre){
   const fuera = !!ausencia && role!=='n';
-  const que = fuera ? ({baja:'Baja',vacaciones:'Vacac.',devuelto:'Libre'}[ausencia.tipo]||'') : role==='m'?'Mañana':role==='t'?'Tarde':'Libre';
+  const que = fuera ? ({baja:'Baja',vacaciones:'Vacac.',devuelto:'Libre'}[ausencia.tipo]||'') : role==='m'?'Mañana':role==='t'?'Tarde':role==='x'?'Sin asignar':'Libre';
   const color = !fuera ? role : ausencia.tipo==='baja' ? 'b' : ausencia.tipo==='devuelto' ? 'n' : 'v';
   const empleado = session.role==='empleado', cob = empleado && !fuera && role!=='n' ? coberturaDelDia(dateStr) : null;
   const yo = empleado ? empleadoById(session.empleadoId) : null;
@@ -2597,7 +2606,7 @@ function renderMesGrid(empleado, year, month){
     const role = rolPropio(empleado, dateStr);
     const ausencia = ausenciaEnFecha(empleado.id, dateStr);
     const sustitutoNombre = (ausencia && role!=='n' && ausencia.sustitutoId) ? empleadoById(ausencia.sustitutoId).nombre : null;
-    cells += celdaDia(dateStr, role, ausencia, sustitutoNombre);
+    cells += celdaDia(dateStr, rolCelda(empleado, dateStr, role), ausencia, sustitutoNombre);
   }
   return `<div class="month-mini-grid">${DIAS_SEMANA.map(d=>`<div class="cal-head">${d}</div>`).join('')}${cells}</div>`;
 }
@@ -3224,7 +3233,8 @@ function attachHandlers(){
       const pref = ((fbAuth.currentUser && fbAuth.currentUser.email) || '').slice(1,4);
       if(!/^\d{10}$/.test(val)){ showToast('Tienen que ser 10 números'); return; }
       if(!val.startsWith(pref)){ showToast('Tiene que empezar por '+pref); return; }
-      if(new Set(val.split('')).size<4 || '01234567890123456789'.includes(val) || '98765432109876543210'.includes(val)){ showToast('Ese código es demasiado fácil de adivinar'); return; }
+      const resto = val.slice(3); // los 3 primeros son fijos: lo que protege son los otros 7
+      if(new Set(resto.split('')).size<4 || '01234567890123456789'.includes(resto) || '98765432109876543210'.includes(resto)){ showToast('Ese código es demasiado fácil de adivinar'); return; }
       try{
         await fbAuth.currentUser.updatePassword(val);
         document.getElementById('inp-codigo-nuevo').value = '';
