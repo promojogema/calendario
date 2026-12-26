@@ -19,7 +19,8 @@
     --danger:#e0645a; --danger-soft:rgba(224,100,90,.14);
     --success:#5fae7d; --success-soft:rgba(95,174,125,.14);
     --warn:#e0a95a; --warn-soft:rgba(224,169,90,.15);
-    --m-color:#6fa8d6; --t-color:#c9a54a; --n-color:#4a5361;
+    --m-color:#6db1ee; --t-color:#f59a56; --n-color:#62bd88;
+    --m-fondo:#2a68ab; --t-fondo:#b3560f; --n-fondo:#2a7549; --v-fondo:#7446b0; --b-fondo:#ad3344;
     --v-color:#a06cd9; --v-soft:rgba(160,108,217,.16);
     --radius:10px;
   }
@@ -29,7 +30,7 @@
     --danger:#c4443a; --danger-soft:rgba(196,68,58,.12);
     --success:#2f8a58; --success-soft:rgba(47,138,88,.13);
     --warn:#b5701a; --warn-soft:rgba(181,112,26,.14);
-    --m-color:#3b7fb8; --t-color:#9c7a22; --n-color:#9aa1ab;
+    --m-color:#2a68ab; --t-color:#b3560f; --n-color:#2a7549;
     --v-color:#7b4cb3; --v-soft:rgba(123,76,179,.13);
   }
   .cal-day.hoy{outline:2px solid var(--accent); outline-offset:-1px;}
@@ -40,13 +41,16 @@
   .hoy-bloque{background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 16px;}
   .hoy-et{font-size:11px; letter-spacing:1px; color:var(--muted); text-transform:uppercase;}
   .hoy-val{font-family:Georgia,serif; font-size:30px; font-weight:600; margin-top:4px; line-height:1.15;}
-  .hoy-val.m{color:var(--m-color);} .hoy-val.t{color:var(--t-color);} .hoy-val.n{color:var(--muted);} .hoy-val.v{color:var(--v-color);}
+  .hoy-val.m{color:var(--m-color);} .hoy-val.t{color:var(--t-color);} .hoy-val.n{color:var(--n-color);} .hoy-val.v{color:var(--v-color);}
   .hoy-sub{font-size:12.5px; color:var(--muted); margin-top:4px;}
   .hoy-semana{display:flex; gap:6px; margin-top:12px; flex-wrap:wrap;}
   .hoy-pill{flex:1; min-width:38px; text-align:center; border:1px solid var(--border); border-radius:10px; padding:6px 2px; background:var(--surface2); font-size:11px; color:var(--muted);}
   .hoy-pill b{display:block; font-size:15px; color:var(--text);}
   .hoy-pill.m b{color:var(--m-color);} .hoy-pill.t b{color:var(--t-color);} .hoy-pill.v b{color:var(--v-color);}
   .hoy-pill.es-hoy{border-color:var(--accent);}
+  .hoy-bloque.m,.hoy-pill.m{background:var(--m-fondo); border-color:transparent;} .hoy-bloque.t,.hoy-pill.t{background:var(--t-fondo); border-color:transparent;} .hoy-bloque.n,.hoy-pill.n{background:var(--n-fondo); border-color:transparent;} .hoy-bloque.v,.hoy-pill.v{background:var(--v-fondo); border-color:transparent;} .hoy-bloque.b,.hoy-pill.b{background:var(--b-fondo); border-color:transparent;}
+  .hoy-bloque:is(.m,.t,.n,.v,.b) *, .hoy-pill:is(.m,.t,.n,.v,.b), .hoy-pill:is(.m,.t,.n,.v,.b) b{color:#fff;}
+  .hoy-pill.es-hoy{outline:3px solid var(--text); outline-offset:1px;}
   .hoy-vac{margin-top:12px; font-size:13.5px; color:var(--text);}
   @media(max-width:560px){ .hoy-val{font-size:24px;} .hoy-bloque{padding:12px;} }
   *{box-sizing:border-box;}
@@ -87,7 +91,7 @@
   .badge.pendiente{background:var(--surface2); color:var(--muted); border:1px solid var(--border);}
   .muted{color:var(--muted);}
   .small{font-size:11.5px;}
-  .grid-cal{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:10px;}
+  .grid-cal{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin-top:10px;}
   .cal-head{font-size:11px; color:var(--muted); text-align:center; padding-bottom:2px;}
   .cal-day{background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:6px 7px; min-height:60px; font-size:11.5px;}
   .cal-day.mini{min-height:auto; padding:5px 3px; text-align:center; font-size:10px;}
@@ -96,10 +100,21 @@
   .shift-line{display:flex; justify-content:space-between; padding:1px 0;}
   .dot{display:inline-block; width:7px; height:7px; border-radius:50%; margin-right:4px;}
   .dot.m{background:var(--m-color);} .dot.t{background:var(--t-color);} .dot.n{background:var(--n-color);} .dot.v{background:var(--v-color);}
-  .cal-day.mini.role-m{background:rgba(111,168,214,.14); border-color:rgba(111,168,214,.4);}
-  .cal-day.mini.role-t{background:var(--accent-soft); border-color:rgba(201,165,74,.4);}
-  .cal-day.mini.role-n{background:var(--surface2);}
-  .cal-day.mini.role-v{background:var(--v-soft); border-color:var(--v-color);}
+  .legend .dot{width:16px; height:16px; border-radius:5px; margin-right:0;}
+  .legend .dot.m,.turno.m{background:var(--m-fondo);} .legend .dot.t,.turno.t{background:var(--t-fondo);} .legend .dot.n{background:var(--n-fondo);} .legend .dot.v{background:var(--v-fondo);} .legend .dot.b,.turno.falta{background:var(--b-fondo);}
+  .turno{color:#fff; border-radius:6px; padding:3px 6px; margin-top:3px; font-size:11.5px; font-weight:600; line-height:1.3; overflow-wrap:anywhere;}
+  .turno.nadie{background:none; border:1px dashed var(--border); color:var(--muted); font-weight:400;}
+  .mini .turno{padding:1px 2px; font-size:9.5px; margin-top:2px; border-radius:4px;}
+  .cal-day.mini[class*="role-"]{color:#fff; border:none; border-radius:9px; padding:6px 2px 7px;}
+  .cal-day.mini.role-m{background:var(--m-fondo);} .cal-day.mini.role-t{background:var(--t-fondo);} .cal-day.mini.role-n{background:var(--n-fondo);} .cal-day.mini.role-v{background:var(--v-fondo);} .cal-day.mini.role-b{background:var(--b-fondo);}
+  .cal-day.mini[class*="role-"] .num{color:#fff; font-size:15px; font-weight:700; line-height:1.1; margin-bottom:2px;}
+  .cal-day.mini[class*="role-"].festivo .num::after{color:#fff; font-size:10px;}
+  .cal-day.mini .que{font-size:11px; font-weight:600; white-space:nowrap;}
+  .cal-day.mini .extra{font-size:9px; line-height:1.15; overflow-wrap:anywhere;}
+  .cal-day.mini.pasado{opacity:.45;}
+  .cal-day.mini[class*="role-"].hoy{outline:3px solid var(--text); outline-offset:1px;}
+  .year-grid .cal-day.mini[class*="role-"]{border-radius:5px; padding:3px 0;}
+  .year-grid .cal-day.mini[class*="role-"] .num{font-size:11px; margin:0;} .year-grid .cal-day.mini .que{font-size:8.5px;} .year-grid .cal-day.mini .extra{display:none;}
   .points-box{background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12px; margin-top:6px;}
   .legend{display:flex; gap:16px; font-size:11.5px; color:var(--muted); margin-top:8px; flex-wrap:wrap;}
   .legend span{display:flex; align-items:center; gap:5px;}
@@ -120,7 +135,8 @@
   .pref-row .rank-label{width:110px; font-size:12px; color:var(--muted);}
   .year-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:18px; margin-top:14px;}
   .month-block h3{font-size:12.5px; color:var(--accent); margin-bottom:6px; text-transform:capitalize;}
-  .month-mini-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px;}
+  .month-mini-grid{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px;}
+  .year-grid .month-mini-grid{gap:2px;}
   @media (max-width:900px){ .year-grid{grid-template-columns:repeat(2,1fr);} }
   .top-bar{flex-wrap:wrap; gap:8px; padding-bottom:10px; margin-bottom:12px; border-bottom:1px solid var(--border);}
   .top-bar h2{border-bottom:none; padding-bottom:0; margin-bottom:0;}
@@ -157,11 +173,11 @@
     .login-card{width:100%; max-width:360px; padding:26px 20px;}
     .grid-cal{gap:3px;}
     .cal-day{padding:4px 4px; font-size:10.5px; min-height:52px;}
-    .cal-day.mini{font-size:9.5px;}
+    .cal-day.mini{font-size:9.5px;} .cal-day.mini .que{font-size:10px; letter-spacing:-.2px;} .turno{font-size:9.5px; padding:2px 3px;}
   }
   .print-only{display:none;}
   @media print{
-    nav.sidebar, .row, .legend, button, #btn-logout, .subtle-note{display:none !important;}
+    nav.sidebar, .row, button, #btn-logout, .subtle-note{display:none !important;}
     body{background:#fff; color:#111;}
     .card{border:1px solid #ccc; box-shadow:none; break-inside:avoid;}
     .cal-day{background:#fafafa; border-color:#ccc; color:#111;}
@@ -171,7 +187,8 @@
     .year-grid{grid-template-columns:repeat(3,1fr); gap:10px;}
     .month-block{break-inside:avoid; page-break-inside:avoid;}
     .month-block h3{color:#111; border-bottom:1px solid #ccc; padding-bottom:2px;}
-    .cal-day.mini{background:#fafafa; border:1px solid #ddd; color:#111; font-size:9px;}
+    .cal-day.mini:not([class*="role-"]){background:#fafafa; border:1px solid #ddd; color:#111; font-size:9px;}
+    .cal-day, .turno, .dot{-webkit-print-color-adjust:exact; print-color-adjust:exact;} .cal-day.mini.pasado{opacity:1;}
     @page{ margin:12mm; }
   }
 </style>
@@ -203,16 +220,97 @@ function overlaps(aStart,aEndRaw,bStart,bEndRaw){
 }
 function todayStr(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 const DIAS_SEMANA=['L','M','X','J','V','S','D'];
-let DIAS_PERIODO = 12; // duración de un periodo vacacional (se cambia en Ajustes)
+let DIAS_PERIODO = 12; // duración de un periodo vacacional HOY (se cambia en Ajustes)
+// La duración puede cambiar con fecha: config.diasPeriodo = valor de partida; config.cambiosPeriodo = [{id, desde, dias}]
+function diasPeriodoEn(f){
+  let d = (state && state.config && state.config.diasPeriodo) || 12;
+  const c = ((state && state.config && state.config.cambiosPeriodo) || []).slice().sort((a,b)=>a.desde.localeCompare(b.desde));
+  for(const x of c){ if(x.desde<=f) d = x.dias; else break; }
+  return d;
+}
+// Reglas que pueden cambiar cada año (días laborables y nº de periodos). Cada una vale desde su año; los anteriores no se tocan
+function reglaAnio(anio){
+  let r = { dias: state.config.diasLaborablesEsperados, periodos: state.config.periodosAnio || 1 };
+  (state.config.reglasAnio||[]).slice().sort((a,b)=>a.anio-b.anio).forEach(x=>{ if(x.anio<=Number(anio)) r = { dias:x.dias, periodos:x.periodos }; });
+  return r;
+}
+function periodosCogidos(empId, anio){ return state.solicitudes.filter(s=>s.empleadoId===empId && s.tipo==='vacaciones' && !s.continuaDe && s.estado==='aprobada' && s.fechaInicio.startsWith(String(anio))).length; }
+function finPeriodo(f){ return addDays(f, diasPeriodoEn(f)-1); }
+function refrescarDiasPeriodo(){ DIAS_PERIODO = diasPeriodoEn(todayStr()); }
+// Turnos (de los que usa alguien) cuyo regreso cae a mitad de bloque o en descanso con esa duración
+function turnosConProblemaDePeriodo(dias){
+  const usados = new Set(); plantillaActual().filter(e=>e.salaId).forEach(e=>{ usados.add(e.turnoId); (e.cambiosTurno||[]).forEach(c=>usados.add(c.turnoId)); });
+  const malos = [];
+  usados.forEach(id=>{
+    const p = state.plantillasTurno.find(x=>x.id===id); if(!p) return;
+    const seq = p.secuencia, L = seq.length; let mal = false;
+    for(let i=0;i<L;i++){
+      if(seq[i]==='n' || seq[i]===seq[(i-1+L)%L]) continue; // no es inicio de bloque
+      const j = (i+dias)%L;
+      if(seq[j]==='n' || seq[j]===seq[(j-1+L)%L]) mal = true;
+    }
+    if(mal) malos.push(p.nombre);
+  });
+  return malos;
+}
 const MESES=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
 // ---------- Turnos (plantillas con su propia fecha de referencia) ----------
 // Cada empleado está apuntado directamente a un turno. Todos los que comparten turno
 // siguen exactamente el mismo calendario, sea cual sea su sala.
 function plantillaById(id){ return state.plantillasTurno.find(p=>p.id===id) || state.plantillasTurno[0]; }
+// Historial de turnos: emp.turnoId es el turno de partida; cada cambio vale desde su fecha en adelante
+function cambiosOrdenados(e){ return (e.cambiosTurno||[]).slice().sort((a,b)=>a.desde.localeCompare(b.desde)); }
+function turnoEn(e, f){ let id = e.turnoId; for(const c of cambiosOrdenados(e)){ if(c.desde<=f) id = c.turnoId; else break; } return plantillaById(id); }
+function turnoActual(e){ return turnoEn(e, todayStr()); }
+// Historial de salas: emp.salaId = sala de hoy; emp.salaPartida = sala antes del primer cambio; cada cambio vale desde su fecha
+function cambiosSalaOrd(e){ return (e.cambiosSala||[]).slice().sort((a,b)=>a.desde.localeCompare(b.desde)); }
+function salaEn(e, f){
+  const c = cambiosSalaOrd(e); if(!c.length) return e.salaId||null;
+  let id = e.salaPartida||null;
+  for(const x of c){ if(x.desde<=f) id = x.salaId||null; else break; }
+  return id;
+}
+// Una persona cuenta desde su fecha de ingreso hasta su último día (salida). Fuera de eso no aparece, pero su pasado se conserva
+function activoEn(e, f){ return (!e.fechaIngreso || f>=e.fechaIngreso) && (!e.salida || f<=e.salida); }
+function haSalido(e){ return !!e.salida && e.salida < todayStr(); }
+function plantillaActual(){ return state.empleados.filter(e=>!haSalido(e)); }
+// Incluye los puestos vacantes que alguien está cubriendo (state.vacantes)
+function miembrosEn(sala, f){
+  return state.empleados.concat(state.vacantes||[]).filter(e=>activoEn(e,f) && salaEn(e,f)===sala.id).map(e=>e.id);
+}
+// Deja salaId y las listas de miembros como estén HOY, según el historial
+function sincronizarSalas(){
+  const hoy = todayStr();
+  state.empleados.forEach(e=>{
+    if((e.cambiosSala||[]).length){
+      const objetivo = salaEn(e, hoy);
+      if((e.salaId||null)!==(objetivo||null)) moverEmpleadoDeSala(e.id, objetivo);
+    }
+    const sala = e.salaId && salaById(e.salaId); if(!sala) return;
+    const dentro = sala.miembros.includes(e.id);
+    if(haSalido(e) && dentro) sala.miembros = sala.miembros.filter(id=>id!==e.id);
+    if(!haSalido(e) && !dentro) sala.miembros.push(e.id);
+  });
+}
+// Turno que mejor encaja en una sala desde una fecha: el que más huecos tapa sin pisar a nadie
+function turnoLibreEn(salaId, f, sinVacantes){
+  const sala = salaById(salaId); if(!sala) return state.plantillasTurno[0].id;
+  let mejor = null, nota = -Infinity;
+  const dias = []; for(let i=0;i<36;i++) dias.push(addDays(f,i));
+  const ocupado = dias.map(d=>miembrosEn(sala,d).map(id=>empleadoById(id)).filter(e=>!(sinVacantes && e.vacante)).map(e=>rolBase(e,d)));
+  state.plantillasTurno.forEach(p=>{
+    let n = 0;
+    dias.forEach((d,i)=>{ const r = rolBase({turnoId:p.id}, d); if(r!=='n') n += ocupado[i].includes(r) ? -3 : 1; });
+    if(n>nota){ nota = n; mejor = p.id; }
+  });
+  return mejor;
+}
+const TIPO_AUSENCIA = { baja:'Baja', vacaciones:'Vacaciones', devuelto:'Día devuelto', vacante:'Puesto vacante' };
+function badgeTipo(t){ return `<span class="badge ${t==='baja'||t==='vacante'?'baja':'aprobada'}">${TIPO_AUSENCIA[t]||t}</span>`; }
 // Turno que le toca por su ciclo, sin tener en cuenta días extra
 function rolBase(empleado, dateStr){
-  const plantilla = plantillaById(empleado.turnoId);
+  const plantilla = turnoEn(empleado, dateStr);
   const seq = plantilla.secuencia;
   const dias = daysBetween(plantilla.anchorDate, dateStr);
   const idx = ((dias % seq.length) + seq.length) % seq.length;
@@ -220,6 +318,7 @@ function rolBase(empleado, dateStr){
 }
 // Turno real: un día extra trabajado (registrado por administración) manda sobre el ciclo
 function rolDia(empleado, dateStr){
+  if(!activoEn(empleado, dateStr)) return 'n';
   const lista = state.diasExtra;
   if(lista && lista.length){
     const ex = lista.find(d=>d.empleadoId===empleado.id && d.fecha===dateStr);
@@ -231,7 +330,7 @@ function rolDia(empleado, dateStr){
 // Detecta si, en una sala y fecha dadas, dos miembros calculan el mismo turno (mañana o tarde) a la vez
 function detectarSolapamiento(sala, dateStr){
   const porRol = { m:[], t:[] };
-  sala.miembros.forEach(empId=>{
+  miembrosEn(sala, dateStr).forEach(empId=>{
     const emp = empleadoById(empId);
     const role = rolBase(emp, dateStr);
     if(role==='m' || role==='t') porRol[role].push(emp.nombre);
@@ -267,7 +366,7 @@ function renderResultadosBusqueda(){
   const items = matches.map(e=>`
     <div data-ir-empleado="${e.id}" style="padding:7px 10px; cursor:pointer; border-bottom:1px solid var(--border);">
       <div style="font-size:12.5px;">${e.nombre}</div>
-      <div class="muted" style="font-size:10.5px;">${salaNombre(e.salaId)} · ${plantillaById(e.turnoId).nombre}</div>
+      <div class="muted" style="font-size:10.5px;">${salaNombre(e.salaId)} · ${turnoActual(e).nombre}</div>
     </div>`).join('');
   return `<div style="position:absolute; z-index:50; background:var(--surface2); border:1px solid var(--border); border-radius:8px; margin-top:4px; overflow:hidden; box-shadow:0 6px 20px rgba(0,0,0,.4);">${items}</div>`;
 }
@@ -330,9 +429,7 @@ function normalizarEstado(){
     if(!e.salasConocidas) e.salasConocidas = e.salaId ? [e.salaId] : [];
     if(e.habilidades===undefined) e.habilidades = '';
     if(e.email===undefined) e.email = '';
-    if(e.fechaNacimiento===undefined) e.fechaNacimiento = '';
-    if(e.dni===undefined) e.dni = '';
-    if(e.nss===undefined) e.nss = '';
+    delete e.dni; delete e.nss; delete e.fechaNacimiento; // no se guardan
     if(e.telefono===undefined) e.telefono = '';
     if(e.tipoContrato===undefined) e.tipoContrato = 'fijo';
     if(e.categoria===undefined) e.categoria = '';
@@ -390,10 +487,14 @@ function normalizarEstado(){
   if(state.config.diasLaborablesEsperados===undefined) state.config.diasLaborablesEsperados=232;
   if(!state.config.diasPeriodo) state.config.diasPeriodo = 12;
   if(!state.config.copiaFecha) state.config.copiaFecha = Date.now();
-  DIAS_PERIODO = state.config.diasPeriodo;
+  if(!Array.isArray(state.config.cambiosPeriodo)) state.config.cambiosPeriodo = [];
+  if(!Array.isArray(state.config.reglasAnio)) state.config.reglasAnio = [];
+  if(!state.config.periodosAnio) state.config.periodosAnio = 1;
+  refrescarDiasPeriodo();
   if(!state.config.proxAcceso) state.config.proxAcceso = 1;
   if(!state.nextSolId) state.nextSolId = 1;
-  if(!state.empleados.some(e=>!e.salaId)) sembrarSustitutoInicial(state);
+  if(!Array.isArray(state.vacantes)) state.vacantes = [];
+  sincronizarSalas();
 }
 
 // ============================================================
@@ -463,6 +564,7 @@ async function saveState(){
 }
 async function guardarEstadoReal(){
   if(conflictoGuardado) return;
+  state.empleados.forEach(e=>{ if(haSalido(e) && e.accesoUid){ e.uidRevocado = e.accesoUid; e.accesoUid = ''; e.accesoCodigo = ''; } });
   const data = JSON.stringify(sanitizarParaGuardar());
   try{
     const res = await fbDB.ref('estado').transaction(cur=>{
@@ -494,35 +596,49 @@ function proyeccionEmpleado(emp){
   const pl = plantillaById(emp.turnoId) || state.plantillasTurno[0];
   const sols = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.estado==='aprobada').map(s=>({
     id:s.id, empleadoId:s.empleadoId, tipo:s.tipo, fechaInicio:s.fechaInicio, fechaFin:s.fechaFin||null,
-    estado:'aprobada', sustitutoId:s.sustitutoId||null, coberturaTipo:s.coberturaTipo||null
+    estado:'aprobada'
   }));
-  const coberturas = state.solicitudes.filter(s=>s.estado==='aprobada' && s.sustitutoId===emp.id).map(s=>{
+  const coberturas = state.solicitudes.filter(s=>s.estado==='aprobada' && s.sustitutoId===emp.id && finReal(s)).map(s=>{
     const cub = empleadoById(s.empleadoId); if(!cub) return null;
     const plc = plantillaById(cub.turnoId) || state.plantillasTurno[0];
-    return { desde:s.fechaInicio, hasta:s.fechaFin||null, cubre:cub.nombre, sala:salaNombre(cub.salaId), sec:plc.secuencia, ancla:plc.anchorDate };
+    const cortes = Array.from(new Set(cambiosOrdenados(cub).map(c=>c.desde).concat(cambiosSalaOrd(cub).map(c=>c.desde)))).sort();
+    const tr = [''].concat(cortes).map(d=>{ const pc = d ? turnoEn(cub,d) : plantillaById(cub.turnoId); return { d, sec:pc.secuencia, ancla:pc.anchorDate, sala:salaNombre(d ? salaEn(cub,d) : (cub.salaPartida||cub.salaId)) }; });
+    return { desde:s.fechaInicio, hasta:finReal(s).fin, cubre:cub.nombre, sala:salaNombre(cub.salaId), sec:plc.secuencia, ancla:plc.anchorDate, tr };
   }).filter(Boolean);
-  const subs = {};
-  sols.forEach(s=>{ if(s.sustitutoId){ const sub = empleadoById(s.sustitutoId); if(sub) subs[sub.id] = { id:sub.id, nombre:sub.nombre }; } });
   return JSON.stringify({
     v:1,
-    emp:{ id:emp.id, nombre:emp.nombre, salaId:emp.salaId||null, turnoId:pl.id },
+    emp:{ id:emp.id, nombre:emp.nombre, salaId:emp.salaId||null, fechaIngreso:emp.fechaIngreso||'', salida:emp.salida||'', turnoId:pl.id, cambiosTurno: cambiosOrdenados(emp).map(c=>({ id:c.id, desde:c.desde, turnoId:c.turnoId })), salaPartida: emp.salaPartida||null, cambiosSala: cambiosSalaOrd(emp).map(c=>({ id:c.id, desde:c.desde, salaId:c.salaId })) },
+    salasHist: Array.from(new Set([emp.salaPartida, emp.salaId].concat((emp.cambiosSala||[]).map(c=>c.salaId)).filter(Boolean))).map(id=>({ id, nombre:salaNombre(id) })),
     vacActivas: emp.salaId ? true : !!emp.vacacionesActivas,
     sala: sala ? { id:sala.id, nombre:sala.nombre } : null,
     plantilla:{ id:pl.id, nombre:pl.nombre, secuencia:pl.secuencia, anchorDate:pl.anchorDate },
-    solicitudes:sols, sustitutos:Object.values(subs), coberturas,
+    plantillas: state.plantillasTurno.map(q=>({ id:q.id, nombre:q.nombre, secuencia:q.secuencia, anchorDate:q.anchorDate })),
+    solicitudes:sols, coberturas,
     extras:(state.diasExtra||[]).filter(d=>d.empleadoId===emp.id).map(d=>({fecha:d.fecha, turno:d.turno})),
     periodosPermitidos: state.periodosPermitidos || [],
     puntosPreferencia: state.config.puntosPreferencia,
     mostrarVacacionesEmpleados: !!state.config.mostrarVacacionesEmpleados,
     diasPeriodo: state.config.diasPeriodo || 12,
+    cambiosPeriodo: (state.config.cambiosPeriodo||[]).map(c=>({ id:c.id, desde:c.desde, dias:c.dias })),
     aviso: state.config.avisoVacaciones || ''
   });
 }
 async function publicarProyecciones(){
   const updates = {};
   const ids = new Set();
+  // Quien ya no trabaja aquí deja de tener acceso y ficha publicada
+  const fuera = {};
+  state.empleados.filter(haSalido).forEach(emp=>{
+    if(publicadas[emp.id]!=='fuera') fuera['publico/'+emp.id] = null;
+    if(emp.uidRevocado && !publicadas['u:'+emp.uidRevocado]) fuera['usuarios/'+emp.uidRevocado] = null;
+  });
+  if(Object.keys(fuera).length){
+    await fbDB.ref().update(fuera);
+    state.empleados.filter(haSalido).forEach(emp=>{ publicadas[emp.id] = 'fuera'; if(emp.uidRevocado) publicadas['u:'+emp.uidRevocado] = 'x'; });
+  }
   state.empleados.forEach(emp=>{
-    ids.add(emp.id);
+    ids.add(emp.id); if(emp.uidRevocado) ids.add('u:'+emp.uidRevocado);
+    if(haSalido(emp)) return;
     const p = proyeccionEmpleado(emp);
     if(publicadas[emp.id] !== p) updates['publico/'+emp.id] = p;
   });
@@ -535,18 +651,19 @@ async function publicarProyecciones(){
 function construirEstadoEmpleado(pub, prefs){
   DIAS_PERIODO = pub.diasPeriodo || 12;
   const emp = Object.assign({ vacacionesActivas: !!pub.vacActivas, preferencias:prefs, bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }, pub.emp);
+  if((emp.cambiosSala||[]).length) emp.salaId = salaEn(emp, todayStr());
   const subs = (pub.sustitutos||[]).map(s=>({ id:s.id, nombre:s.nombre, salaId:null, turnoId:emp.turnoId, preferencias:[], bonusManual:{puntos:0,motivo:''}, salasConocidas:[], habilidades:'', diasPorAnio:{} }));
   return {
-    salas: pub.sala ? [{ id:pub.sala.id, nombre:pub.sala.nombre, miembros:[emp.id] }] : [],
+    salas: (pub.salasHist && pub.salasHist.length ? pub.salasHist : (pub.sala ? [pub.sala] : [])).map(x=>({ id:x.id, nombre:x.nombre, miembros:[emp.id] })),
     empleados:[emp, ...subs],
-    plantillasTurno:[pub.plantilla],
+    plantillasTurno: (pub.plantillas && pub.plantillas.length) ? pub.plantillas : [pub.plantilla],
     solicitudes: pub.solicitudes || [],
     coberturas: pub.coberturas || [],
     diasExtra: (pub.extras||[]).map(x=>({ id:'x'+x.fecha, empleadoId:emp.id, fecha:x.fecha, turno:x.turno })),
-    compensaciones:[], festivos:[], historial:[], administradores:[],
+    vacantes:[], compensaciones:[], festivos:[], historial:[], administradores:[],
     periodosPermitidos: pub.periodosPermitidos || [],
     config:{ pesoAntiguedad:10, penalizacionRepeticion:15, puntosPreferencia: pub.puntosPreferencia || [20,15,10,5,3,1],
-             passwordAdmin:'', mostrarVacacionesEmpleados: !!pub.mostrarVacacionesEmpleados, diasLaborablesEsperados:232, diasPeriodo: pub.diasPeriodo || 12, avisoVacaciones: pub.aviso || '' },
+             passwordAdmin:'', mostrarVacacionesEmpleados: !!pub.mostrarVacacionesEmpleados, diasLaborablesEsperados:232, diasPeriodo: pub.diasPeriodo || 12, cambiosPeriodo: pub.cambiosPeriodo || [], avisoVacaciones: pub.aviso || '' },
     nextSolId:1
   };
 }
@@ -599,7 +716,7 @@ async function entrarComoAdmin(user, u){
   }
   session = { role:'admin', empleadoId:null, adminNombre: u.nombre || user.email || 'Administración' };
   activeTab = 'resumen'; loginError = ''; loginModo = null; conflictoGuardado = false;
-  if(primeraVez) await saveState();
+  if(primeraVez || state.empleados.some(e=>haSalido(e) && e.accesoUid)) await saveState();
   render();
   suscribirPreferencias();
 }
@@ -672,7 +789,7 @@ async function crearAcceso(emp){
   }
 }
 async function crearAccesosQueFaltan(){
-  const pendientes = state.empleados.filter(e=>!e.accesoCodigo);
+  const pendientes = plantillaActual().filter(e=>!e.accesoCodigo);
   let hechos = 0;
   for(const emp of pendientes){
     try{ await crearAcceso(emp); hechos++; showToast('Creando accesos… '+hechos+'/'+pendientes.length); }
@@ -697,8 +814,67 @@ function mensajeAcceso(emp){
   return 'Hola '+emp.nombre+', este es tu acceso al calendario de turnos y vacaciones:\n'+url+'\nPulsa "Soy empleado" y escribe este código: '+emp.accesoCodigo+'\nCuando entres puedes cambiarlo por otro de 10 números que empiece igual.';
 }
 function exportarAccesosCSV(){
-  const filas = state.empleados.map(e=>[e.nombre, salaNombre(e.salaId), e.accesoCodigo||'']);
+  const filas = plantillaActual().map(e=>[e.nombre, salaNombre(e.salaId), e.accesoCodigo||'']);
   descargarCSV('accesos-'+todayStr()+'.csv', ['Empleado','Sala','Código de acceso'], filas);
+}
+function bloqueSalida(e){
+  return `<div class="field" style="min-width:200px;"><label>${e.salida ? 'Se va el <b>'+e.salida+'</b>' : 'Contrato'}</label>
+    <details><summary style="cursor:pointer; font-size:12.5px; color:var(--accent);">🚪 Deja la empresa</summary>
+      <p class="subtle-note" style="margin:8px 0 4px;">Su pasado se conserva. Desde el día siguiente ya no aparece y pierde el acceso.</p>
+      <div class="row" style="align-items:flex-end; gap:6px;">
+        <div class="field"><label>Último día que trabaja</label><input type="date" data-salida-fecha="${e.id}" value="${e.salida||todayStr()}"></div>
+        <button class="primary" data-salida-guardar="${e.id}">Guardar</button>
+        ${e.salida ? `<button class="ghost" data-salida-quitar="${e.id}">Al final se queda</button>` : ''}
+      </div>
+      <button class="ghost danger-ghost" style="margin-top:12px;" data-eliminar-emp="${e.id}">Borrar del todo (solo si fue un alta por error)</button>
+    </details></div>`;
+}
+function cardSalidos(){
+  const l = state.empleados.filter(haSalido).sort((a,b)=>b.salida.localeCompare(a.salida)); if(!l.length) return '';
+  return `<div class="card"><h2>Ya no trabajan aquí</h2><p class="subtle-note">Se guardan para no romper el calendario antiguo.</p>
+    <table><thead><tr><th>Nombre</th><th>Última sala</th><th>Último día</th><th></th></tr></thead><tbody>${l.map(e=>`<tr><td>${e.nombre}</td><td>${salaNombre(salaEn(e,e.salida))}</td><td>${e.salida}</td><td><button class="ghost" data-salida-quitar="${e.id}">Deshacer salida</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function bloqueSala(e, optsLibres){
+  const opts = sel => state.salas.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${x.nombre}</option>`).join('')+`<option value="" ${!sel?'selected':''}>Sustituto (sin sala fija)</option>`;
+  const lista = cambiosSalaOrd(e);
+  const filas = lista.map(c=>`<div class="row" style="align-items:flex-end; gap:6px; margin-top:6px;">
+      <div class="field"><label>Desde</label><input type="date" data-csala-fecha="${e.id}|${c.id}" value="${c.desde}"></div>
+      <div class="field"><label>Sala</label><select data-csala-sala="${e.id}|${c.id}">${opts(c.salaId)}</select></div>
+      <button class="ghost danger-ghost" data-csala-borrar="${e.id}|${c.id}">Quitar</button></div>`).join('');
+  return `<div class="field" style="min-width:250px;"><label>Sala hoy: <b>${salaNombre(e.salaId)}</b></label>
+    <details><summary style="cursor:pointer; font-size:12.5px; color:var(--accent);">🔁 Cambiar de sala / ver historial (${lista.length})</summary>
+      <p class="subtle-note" style="margin:8px 0 4px;">El cambio vale <b>desde la fecha que elijas</b>; los días anteriores se quedan en su sala. La sala que deja se queda con un puesto libre: aparecerá en "Problemas a revisar".</p>
+      <div class="row" style="align-items:flex-end; gap:6px;">
+        <div class="field"><label>Nueva sala</label><select data-nueva-sala="${e.id}">${opts(e.salaId)}</select></div>
+        <div class="field"><label>A partir del</label><input type="date" data-nueva-sala-desde="${e.id}" value="${todayStr()}"></div>
+        <button class="primary" data-aplicar-sala="${e.id}">Aplicar cambio</button>
+      </div>
+      <div style="margin-top:10px; font-size:12px; color:var(--muted);">Cambios guardados:</div>
+      ${filas || '<p class="subtle-note" style="margin:4px 0;">Todavía no hay cambios de sala.</p>'}
+      <div class="subtle-note" style="margin-top:10px;">Corrección sin historial (cambia también el pasado y borra los cambios anteriores):
+        <select data-mover-sala="${e.id}">${optsLibres}</select></div>
+    </details></div>`;
+}
+function bloqueTurnos(e){
+  const opts = sel => state.plantillasTurno.map(p=>`<option value="${p.id}" ${p.id===sel?'selected':''}>${p.nombre}</option>`).join('');
+  const lista = cambiosOrdenados(e);
+  const filas = lista.map(c=>`<div class="row" style="align-items:flex-end; gap:6px; margin-top:6px;">
+      <div class="field"><label>Desde</label><input type="date" data-cambio-fecha="${e.id}|${c.id}" value="${c.desde}"></div>
+      <div class="field"><label>Turno</label><select data-cambio-turno="${e.id}|${c.id}">${opts(c.turnoId)}</select></div>
+      <button class="ghost danger-ghost" data-cambio-borrar="${e.id}|${c.id}">Quitar</button></div>`).join('');
+  return `<div class="field" style="min-width:250px;"><label>Turno hoy: <b>${turnoActual(e).nombre}</b></label>
+    <details><summary style="cursor:pointer; font-size:12.5px; color:var(--accent);">🔁 Cambiar turno / ver historial (${lista.length})</summary>
+      <p class="subtle-note" style="margin:8px 0 4px;">El cambio vale <b>desde la fecha que elijas</b>; los días anteriores no se tocan.</p>
+      <div class="row" style="align-items:flex-end; gap:6px;">
+        <div class="field"><label>Nuevo turno</label><select data-nuevo-turno="${e.id}">${opts(turnoActual(e).id)}</select></div>
+        <div class="field"><label>A partir del</label><input type="date" data-nuevo-desde="${e.id}" value="${todayStr()}"></div>
+        <button class="primary" data-aplicar-cambio="${e.id}">Aplicar cambio</button>
+      </div>
+      <div style="margin-top:10px; font-size:12px; color:var(--muted);">Cambios guardados:</div>
+      ${filas || '<p class="subtle-note" style="margin:4px 0;">Todavía no hay cambios de turno.</p>'}
+      <div class="subtle-note" style="margin-top:10px;">Turno de partida (hasta el primer cambio):
+        <select data-turno-partida="${e.id}">${opts(e.turnoId)}</select><br>Si lo cambias, corriges el pasado.</div>
+    </details></div>`;
 }
 function bloqueVacacionesSustituto(e){
   if(e.salaId) return '';
@@ -711,7 +887,7 @@ function bloqueAcceso(e){
   return `<div class="field"><label>Acceso</label><button class="ghost" data-crear-acceso="${e.id}">➕ Crear acceso</button></div>`;
 }
 function cardAccesos(){
-  const sin = state.empleados.filter(e=>!e.accesoCodigo).length;
+  const sin = plantillaActual().filter(e=>!e.accesoCodigo).length;
   return `<div class="card">
     <h2>Accesos de empleados</h2>
     <p class="subtle-note">Cada empleado entra con un código de 10 números que genera la aplicación; no hace falta tocar Firebase. Mándaselo por WhatsApp con el botón "Mensaje" de su ficha. ${sin>0 ? sin+' empleado(s) todavía no tienen acceso.' : 'Todos tienen acceso.'}</p>
@@ -785,7 +961,7 @@ function showToast(msg){
 }
 
 // ---------- Lógica ----------
-function empleadoById(id){ return state.empleados.find(e=>e.id===id); }
+function empleadoById(id){ return state.empleados.find(e=>e.id===id) || (state.vacantes||[]).find(v=>v.id===id); }
 function salaById(id){ return state.salas.find(s=>s.id===id); }
 
 function calcularPuntos(empleado, fechaInicio, rankIndex){
@@ -836,8 +1012,8 @@ function generarMensajeCobertura(sol){
   const emp = empleadoById(sol.empleadoId);
   const sustituto = sol.sustitutoId ? empleadoById(sol.sustitutoId) : null;
   const tipoTxt = sol.tipo==='baja' ? 'baja' : 'vacaciones';
-  if(!sustituto) return `${emp.nombre} tiene ${tipoTxt} del ${sol.fechaInicio} al ${sol.fechaFin||'indefinido'} en ${salaNombre(emp.salaId)} — todavía SIN sustituto asignado.`;
-  return `${sustituto.nombre} cubre a ${emp.nombre} en ${salaNombre(emp.salaId)} del ${sol.fechaInicio} al ${sol.fechaFin||'indefinido'} (${tipoTxt}).`;
+  if(!sustituto) return `${emp.nombre} tiene ${tipoTxt} del ${sol.fechaInicio} al ${sol.fechaFin||'indefinido'} en ${salaNombre(salaEn(emp, sol.fechaInicio))} — todavía SIN sustituto asignado.`;
+  return `${sustituto.nombre} cubre a ${emp.nombre} en ${salaNombre(salaEn(emp, sol.fechaInicio))} del ${sol.fechaInicio} al ${sol.fechaFin||'indefinido'} (${tipoTxt}).`;
 }
 function renderMensajeGenerado(){
   if(!ultimoMensajeGenerado) return '';
@@ -854,61 +1030,91 @@ function renderMensajeGenerado(){
 // Un sustituto es cualquier empleado sin sala fija (salaId null) que conozca esa sala y no esté ya
 // cubriendo otra ausencia esos días.
 function sustitutoOcupado(sustitutoId, fechaInicio, fechaFin, ignorarSolId){
-  return state.solicitudes.some(s => s.estado==='aprobada' && s.id!==ignorarSolId && s.sustitutoId===sustitutoId && overlaps(fechaInicio,fechaFin,s.fechaInicio,s.fechaFin));
+  return state.solicitudes.some(s => s.estado==='aprobada' && s.id!==ignorarSolId && s.sustitutoId===sustitutoId && chocan(s,fechaInicio,fechaFin));
 }
 function sustitutosDisponibles(salaId, fechaInicio, fechaFin, ignorarSolId){
-  return state.empleados.filter(e => !e.salaId && e.salasConocidas.includes(salaId) && !sustitutoOcupado(e.id, fechaInicio, fechaFin, ignorarSolId)
+  return state.empleados.filter(e => !salaEn(e, fechaInicio) && activoEn(e, fechaInicio) && activoEn(e, fechaFin||fechaInicio) && e.salasConocidas.includes(salaId) && !sustitutoOcupado(e.id, fechaInicio, fechaFin, ignorarSolId)
     && !state.solicitudes.some(s=>s.estado==='aprobada' && s.id!==ignorarSolId && s.empleadoId===e.id && overlaps(fechaInicio,fechaFin,s.fechaInicio,s.fechaFin)));
 }
 
 // ¿Esta persona (cualquier empleado) ya está ausente o ya cubriendo otra cosa esas fechas?
 function personaOcupada(personaId, fechaInicio, fechaFin, ignorarSolId){
   return state.solicitudes.some(s => s.estado==='aprobada' && s.id!==ignorarSolId &&
-    (s.empleadoId===personaId || s.sustitutoId===personaId) &&
-    overlaps(fechaInicio,fechaFin,s.fechaInicio,s.fechaFin));
+    (s.empleadoId===personaId || s.sustitutoId===personaId) && chocan(s,fechaInicio,fechaFin));
 }
 
 function registrarCompensacion(empleadoId, tipo, cantidad, motivo, solicitudId){
-  const comp = { id:'c'+Date.now()+Math.floor(Math.random()*1000), empleadoId, tipo, cantidad:Number(cantidad)||0, motivo:motivo||'', solicitudId, estado:'pendiente', creadoEn: Date.now() };
+  const comp = { id:'c'+Date.now()+Math.floor(Math.random()*1e9), empleadoId, tipo, cantidad:Number(cantidad)||0, motivo:motivo||'', solicitudId, estado:'pendiente', creadoEn: Date.now() };
   state.compensaciones.push(comp);
   return comp;
 }
 
 function abrirModalCobertura(ctx){ modalCobertura = ctx; render(); }
 function cerrarModalCobertura(){ modalCobertura = null; render(); }
+// A quién hay que cubrir y entre qué fechas, según de dónde venga la ventana
+function objetivoModal(){
+  const m = modalCobertura;
+  if(m.tipo==='vacante') return { o:{ id:'', nombre:'puesto vacante de '+salaNombre(m.salaId), salaId:m.salaId, turnoId:m.turnoId }, ini:m.fechaInicio, fin:m.fechaFin };
+  if(m.tipo==='relevo'){ const s = state.solicitudes.find(x=>x.id===m.solId); return { o:empleadoById(s.empleadoId), ini:m.desde, fin:s.fechaFin, ign:s.id }; }
+  if(m.tipo==='devolver'){ const c = state.compensaciones.find(x=>x.id===m.compId); return { o:empleadoById(c.empleadoId), ini:m.fecha, fin:m.fecha }; }
+  return { o:empleadoById(m.empleadoId), ini:m.fechaInicio, fin: m.tipo==='vacacion' ? finPeriodo(m.fechaInicio) : m.fechaFin };
+}
 async function confirmarModalCobertura(){
-  const personaId = document.getElementById('sel-modal-companero').value;
-  const compTipo = document.getElementById('sel-modal-comp-tipo').value;
-  const compCantidad = Number(document.getElementById('inp-modal-comp-cantidad').value) || 0;
-  if(!personaId){ showToast('Elige quién cubre'); return; }
-  const cobertura = { personaId, compTipo, compCantidad };
-  let res;
-  if(modalCobertura.tipo==='baja'){
-    res = crearBaja(modalCobertura.empleadoId, modalCobertura.fechaInicio, modalCobertura.fechaFin, modalCobertura.motivo, cobertura);
-  } else {
-    res = asignarBloque(modalCobertura.empleadoId, modalCobertura.fechaInicio, modalCobertura.rankIndex, cobertura);
+  const m = modalCobertura, sel = document.getElementById('sel-modal-companero');
+  const personaId = sel ? sel.value : '';
+  const elTipo = document.getElementById('sel-modal-comp-tipo'), elCant = document.getElementById('inp-modal-comp-cantidad');
+  const cob = { personaId, compTipo: elTipo?elTipo.value:'dias_extra', compCantidad: elCant?(Number(elCant.value)||0):0 };
+  if(!personaId && m.tipo!=='relevo' && m.tipo!=='devolver'){ showToast('Elige quién cubre'); return; }
+  const { o, ini, fin, ign } = objetivoModal();
+  const cand = personaId && candidatosCobertura(o, ini, fin, ign).find(c=>c.e.id===personaId);
+  const hacer = async (pararVac)=>{
+    let res;
+    if(m.tipo==='baja') res = crearBaja(m.empleadoId, m.fechaInicio, m.fechaFin, m.motivo, cob, pararVac);
+    else if(m.tipo==='vacante') res = crearVacante(m, cob);
+    else if(m.tipo==='relevo') res = relevar(m.solId, m.desde, cob);
+    else if(m.tipo==='devolver') res = devolverDia(m.compId, m.fecha, personaId);
+    else res = asignarBloque(m.empleadoId, m.fechaInicio, m.rankIndex, cob);
+    if(res.vacaciones){ preguntarPararVacaciones(m.empleadoId, res.vacaciones, m.fechaInicio, ()=>hacer(true)); return; }
+    if(!res.ok){ showToast(res.motivo); render(); return; }
+    if(!res.terminado && res.sustituto) ultimoMensajeGenerado = generarMensajeCobertura(res.sol);
+    const quien = res.sustituto ? res.sustituto.nombre : 'nadie';
+    registrarHistorial(m.tipo==='devolver' ? 'Devolvió a '+o.nombre+' el día '+m.fecha+' (cubre '+quien+')' : res.terminado ? 'Terminó la cobertura del '+o.nombre.toLowerCase()+' el '+ini : (TIPO_AUSENCIA[res.sol.tipo])+' de '+o.nombre+' desde '+ini+': cubre '+quien);
+    modalCobertura = null; vacForm = null;
+    await saveState();
+    showToast(m.tipo==='devolver' ? 'Día devuelto a '+o.nombre : res.terminado ? 'Cobertura terminada' : res.sustituto ? res.sustituto.nombre+' cubre' : 'Queda sin cubrir');
+    render();
+  };
+  if(cand && cand.mismo>0 && m.tipo!=='devolver'){
+    pedirConfirmacion(cand.e.nombre+' '+cand.txt+' en su propia sala. Si cubre, su sala se queda sin él esas horas. ¿Seguir?', ()=>hacer(false)); return;
   }
-  if(!res.ok){ showToast(res.motivo); return; }
-  ultimoMensajeGenerado = generarMensajeCobertura(res.sol);
-  modalCobertura = null;
-  await saveState();
-  showToast(res.sustituto.nombre+' cubre — compensación registrada');
-  render();
+  await hacer(false);
+}
+function preguntarPararVacaciones(empId, v, desde, accion){
+  const ini = desde>v.fechaInicio?desde:v.fechaInicio;
+  pedirConfirmacion(empleadoById(empId).nombre+' está de vacaciones del '+v.fechaInicio+' al '+v.fechaFin+'. Si sigues, las vacaciones se paran el '+ini+' y quedan apuntados '+(daysBetween(ini,v.fechaFin)+1)+' días de vacaciones pendientes. Si prefieres que la baja cuente al terminar las vacaciones, cancela y pon otra fecha.', accion);
 }
 function renderModalCobertura(){
   if(!modalCobertura) return '';
-  const emp = empleadoById(modalCobertura.empleadoId);
-  const candidatos = state.empleados.filter(e=>e.id!==modalCobertura.empleadoId);
-  const opts = candidatos.map(e=>`<option value="${e.id}">${e.nombre} (${salaNombre(e.salaId)})</option>`).join('');
+  const m = modalCobertura, { o, ini, fin, ign } = objetivoModal();
+  const dev = m.tipo==='devolver';
+  let lista = candidatosCobertura(o, ini, fin, ign);
+  const devSust = dev && !salaEn(o, ini); // el sustituto libra y nadie tiene que cubrirle
+  if(dev) lista = devSust ? [] : lista.filter(c=>!c.mismo);
+  const pre = dev && lista.some(c=>c.e.id===m.ayudado) ? m.ayudado : (dev ? '' : (lista[0]&&lista[0].e.id));
+  const nadie = (dev||m.tipo==='relevo') ? `<option value="">${o.vacante?'Ya no hace falta cubrirlo':'Nadie de momento'}</option>` : '';
+  const opts = nadie + lista.map(c=>`<option value="${c.e.id}" data-sust="${c.sust?1:''}" ${c.e.id===pre?'selected':''}>${c.e.nombre} — ${c.txt}</option>`).join('');
+  const rDev = dev ? rolDia(o, ini) : '';
   return `<div class="modal-overlay" id="modal-cobertura-overlay">
     <div class="modal-box">
-      <h2>¿Quién cubre a ${emp.nombre}?</h2>
-      <p class="subtle-note">Se registrará como compensación a favor de quien elijas.</p>
-      <div class="field" style="margin-top:14px;"><label>Compañero que cubre</label><select id="sel-modal-companero">${opts}</select></div>
-      <div class="row" style="margin-top:10px;">
-        <div class="field"><label>Se le compensa con</label><select id="sel-modal-comp-tipo"><option value="dias_extra">Días extra libres</option><option value="horas_extra_pagadas">Horas extra pagadas</option></select></div>
-        <div class="field" style="width:100px;"><label>Cantidad</label><input type="number" id="inp-modal-comp-cantidad" value="1" min="0"></div>
-      </div>
+      <h2>${dev ? 'Devolver un día a '+o.nombre : (o.vacante||m.tipo==='vacante') ? '¿Quién cubre el puesto vacante de '+salaNombre(o.salaId)+'?' : '¿Quién cubre a '+o.nombre+'?'}</h2>
+      ${dev ? `<div class="field" style="margin-top:10px;"><label>Día que va a librar</label><input type="date" id="inp-modal-fecha" value="${m.fecha}"></div>
+        <p class="subtle-note" style="${rDev==='n'&&!devSust?'color:var(--danger);':''}">${devSust ? 'Ese día no se le podrá poner a cubrir a nadie.' : rDev==='n' ? 'Ese día ya libra: elige uno en que trabaje.' : 'Ese día le toca de '+(rDev==='m'?'mañana':'tarde')+'.'}</p>` : ''}
+      ${m.tipo==='relevo' ? `<div class="field" style="margin-top:10px;"><label>Desde el día (lo anterior no cambia)</label><input type="date" id="inp-modal-fecha" value="${m.desde}"></div>` : ''}
+      ${devSust ? '' : lista.length || nadie ? `<div class="field" style="margin-top:14px;"><label>Quién cubre</label><select id="sel-modal-companero" style="max-width:100%;">${opts}</select></div>` : '<p class="subtle-note" style="color:var(--danger);">No hay nadie libre esas fechas.</p>'}
+      ${dev ? '' : `<div id="modal-comp" style="margin-top:10px;"><div class="row">
+        <div class="field"><label>Si es un compañero, se le compensa con</label><select id="sel-modal-comp-tipo"><option value="dias_extra">Devolverle días libres</option><option value="horas_extra_pagadas">Horas extra pagadas</option></select></div>
+        <div class="field" style="width:100px;"><label>Cantidad</label><input type="number" id="inp-modal-comp-cantidad" value="${diasDeTrabajo(o, ini, fin)}" min="0" step="0.5"></div>
+      </div></div>`}
       <div class="row" style="margin-top:18px;">
         <button class="ghost" id="btn-modal-cobertura-cancelar">Cancelar</button>
         <button class="primary" id="btn-modal-cobertura-confirmar">Confirmar</button>
@@ -963,8 +1169,9 @@ async function confirmarModalFinBaja(){
   const fin = document.getElementById('inp-modal-fin-baja').value;
   if(!fin){ showToast('Elige una fecha'); return; }
   const sol = state.solicitudes.find(s=>s.id===modalFinBaja.solId);
+  if(sol && fin<=sol.fechaInicio){ showToast('Tiene que ser posterior al inicio ('+sol.fechaInicio+')'); return; }
   finalizarBaja(modalFinBaja.solId, fin);
-  if(sol) registrarHistorial('Cerró la baja de '+empleadoById(sol.empleadoId).nombre+' (alta el '+fin+')');
+  if(sol) registrarHistorial('Cerró la baja de '+empleadoById(sol.empleadoId).nombre+' (vuelve el '+fin+')');
   modalFinBaja = null;
   await saveState(); showToast('Baja cerrada'); render();
 }
@@ -989,10 +1196,10 @@ function renderModalFinBaja(){
 // resolver solo (sin sustituto, fuera de periodo permitido, o sin ninguna opción libre).
 function resolverAsignacionAutomatica(){
   const candidatas = [];
-  state.empleados.filter(e=>e.salaId).forEach(emp=>{
+  plantillaActual().filter(e=>e.salaId).forEach(emp=>{
     emp.preferencias.forEach((p, idx)=>{
       if(!p.fechaInicio) return;
-      const fechaFin = addDays(p.fechaInicio, DIAS_PERIODO-1);
+      const fechaFin = finPeriodo(p.fechaInicio);
       const puntos = calcularPuntos(emp, p.fechaInicio, idx).total;
       candidatas.push({ empleadoId: emp.id, idx, fechaInicio: p.fechaInicio, fechaFin, puntos });
     });
@@ -1006,12 +1213,13 @@ function resolverAsignacionAutomatica(){
     const emp = empleadoById(c.empleadoId);
     if(state.solicitudes.some(s=>s.empleadoId===c.empleadoId && s.estado==='aprobada' && s.fechaInicio===c.fechaInicio)) return;
     if(!dentroDePeriodoPermitido(c.fechaInicio, c.fechaFin)) return;
+    if(periodosCogidos(c.empleadoId, c.fechaInicio.slice(0,4)) >= reglaAnio(c.fechaInicio.slice(0,4)).periodos) return; // ya tiene los suyos ese año
     if(!esInicioValidoDeBloque(c.empleadoId, c.fechaInicio)) return;
-    if(sustitutosDisponibles(emp.salaId, c.fechaInicio, c.fechaFin).length===0) return;
+    if(sustitutosDisponibles(salaEn(emp, c.fechaInicio), c.fechaInicio, c.fechaFin).length===0) return;
     const res = asignarBloque(c.empleadoId, c.fechaInicio, c.idx);
     if(res.ok){ resueltos.add(c.empleadoId); resultados.push({ empleadoId:c.empleadoId, idx:c.idx, ok:true, puntos:c.puntos, solId:res.sol.id }); }
   });
-  state.empleados.filter(e=>e.salaId && e.preferencias.some(p=>p.fechaInicio) && !resueltos.has(e.id)).forEach(emp=>{
+  plantillaActual().filter(e=>e.salaId && e.preferencias.some(p=>p.fechaInicio) && !resueltos.has(e.id)).forEach(emp=>{
     const yaTenia = state.solicitudes.some(s=>s.empleadoId===emp.id && s.estado==='aprobada');
     if(!yaTenia) resultados.push({ empleadoId:emp.id, ok:false });
   });
@@ -1020,11 +1228,11 @@ function resolverAsignacionAutomatica(){
 
 function asignarBloque(empleadoId, fechaInicio, rankIndex, coberturaManual){
   const empleado = empleadoById(empleadoId);
-  const fechaFin = addDays(fechaInicio, DIAS_PERIODO-1);
+  const fechaFin = finPeriodo(fechaInicio);
   if(!dentroDePeriodoPermitido(fechaInicio, fechaFin)){
     return { ok:false, motivo:'Ese bloque cae fuera de los periodos de vacaciones permitidos por la empresa.' };
   }
-  if(!empleado.salaId){
+  if(!salaEn(empleado, fechaInicio)){
     if(personaOcupada(empleadoId, fechaInicio, fechaFin)) return { ok:false, motivo:'Esa persona ya está ausente o cubriendo a alguien esas fechas.' };
     const puntosS = calcularPuntos(empleado, fechaInicio, rankIndex);
     const solS = { id:'s'+(state.nextSolId++), tipo:'vacaciones', empleadoId, fechaInicio, fechaFin, estado:'aprobada', puntos:puntosS, rankIndex, sustitutoId:null, coberturaTipo:null, creadoEn: Date.now() };
@@ -1034,55 +1242,141 @@ function asignarBloque(empleadoId, fechaInicio, rankIndex, coberturaManual){
   if(!esInicioValidoDeBloque(empleadoId, fechaInicio)){
     return { ok:false, motivo:'Esa fecha cae a mitad de un bloque de trabajo — tiene que empezar el primer día de mañana o tarde de esa persona.' };
   }
+  if(personaOcupada(empleadoId, fechaInicio, fechaFin)) return { ok:false, motivo:empleado.nombre+' ya está ausente o cubriendo a alguien en esas fechas.' };
   let sustituto, coberturaTipo='sustituto';
   if(coberturaManual){
     if(personaOcupada(coberturaManual.personaId, fechaInicio, fechaFin)){
       return { ok:false, motivo:'Esa persona ya está ausente o ya cubriendo otra cosa esas fechas.' };
     }
     sustituto = empleadoById(coberturaManual.personaId);
-    coberturaTipo = 'companero';
+    coberturaTipo = salaEn(sustituto, fechaInicio) ? 'companero' : 'sustituto';
   } else {
-    const disponibles = sustitutosDisponibles(empleado.salaId, fechaInicio, fechaFin);
+    const disponibles = sustitutosDisponibles(salaEn(empleado, fechaInicio), fechaInicio, fechaFin);
     if(disponibles.length===0){
-      return { ok:false, motivo:'No hay ningún sustituto libre y que conozca '+salaNombre(empleado.salaId)+' para esas fechas.', sinSustituto:true };
+      return { ok:false, motivo:'No hay ningún sustituto libre y que conozca '+salaNombre(salaEn(empleado, fechaInicio))+' para esas fechas.', sinSustituto:true };
     }
     sustituto = disponibles[0];
   }
   const puntos = calcularPuntos(empleado, fechaInicio, rankIndex);
   const sol = { id:'s'+(state.nextSolId++), tipo:'vacaciones', empleadoId, fechaInicio, fechaFin, estado:'aprobada', puntos, rankIndex, sustitutoId:sustituto.id, coberturaTipo, creadoEn: Date.now() };
   state.solicitudes.push(sol);
-  if(coberturaManual){
-    registrarCompensacion(sustituto.id, coberturaManual.compTipo, coberturaManual.compCantidad, 'Cubrió a '+empleado.nombre+' ('+fechaInicio+' a '+fechaFin+')', sol.id);
-  }
+  compensarSiCompanero(sol, coberturaManual);
   return { ok:true, sol, sustituto };
 }
 
-function crearBaja(empleadoId, fechaInicio, fechaFinOrNull, motivo, coberturaManual){
+// Para unas vacaciones porque empieza una baja; los días que quedaban se apuntan como pendientes
+function pararVacaciones(v, desde){
+  const ini = desde>v.fechaInicio ? desde : v.fechaInicio;
+  const dias = daysBetween(ini, v.fechaFin)+1, emp = empleadoById(v.empleadoId);
+  if(desde<=v.fechaInicio) quitarSolicitud(v.id); else v.fechaFin = addDays(desde,-1);
+  registrarCompensacion(emp.id, 'dias_vacaciones', dias, 'Vacaciones paradas por una baja el '+desde, null);
+}
+function crearBaja(empleadoId, fechaInicio, fechaFinOrNull, motivo, coberturaManual, pararVac){
   const empleado = empleadoById(empleadoId);
-  let sustituto, coberturaTipo='sustituto';
-  if(coberturaManual){
-    if(personaOcupada(coberturaManual.personaId, fechaInicio, fechaFinOrNull)){
-      return { ok:false, motivo:'Esa persona ya está ausente o ya cubriendo otra cosa esas fechas.' };
-    }
+  if(fechaFinOrNull && fechaFinOrNull<fechaInicio) return { ok:false, motivo:'La fecha final es anterior a la de inicio.' };
+  const propias = state.solicitudes.filter(s=>s.empleadoId===empleadoId && s.estado==='aprobada' && overlaps(fechaInicio, fechaFinOrNull, s.fechaInicio, s.fechaFin));
+  const otra = propias.find(s=>s.tipo!=='vacaciones');
+  if(otra) return { ok:false, motivo:empleado.nombre+' ya tiene '+TIPO_AUSENCIA[otra.tipo].toLowerCase()+' desde el '+otra.fechaInicio+'. Corrígela en "Ausencias confirmadas".' };
+  if(propias.length && !pararVac) return { ok:false, vacaciones:propias[0], motivo:'Está de vacaciones esas fechas.' };
+  const antes = JSON.stringify([state.solicitudes, state.compensaciones]);
+  propias.forEach(v=>pararVacaciones(v, fechaInicio));
+  const falla = motivoTxt=>{ const a = JSON.parse(antes); state.solicitudes = a[0]; state.compensaciones = a[1]; return { ok:false, motivo:motivoTxt }; };
+  let sustituto = null, coberturaTipo = null;
+  const salaId = salaEn(empleado, fechaInicio);
+  if(salaId && coberturaManual){
+    if(personaOcupada(coberturaManual.personaId, fechaInicio, fechaFinOrNull)) return falla('Esa persona ya está ausente o ya cubriendo otra cosa esas fechas.');
     sustituto = empleadoById(coberturaManual.personaId);
-    coberturaTipo = 'companero';
-  } else {
-    const disponibles = sustitutosDisponibles(empleado.salaId, fechaInicio, fechaFinOrNull);
-    if(disponibles.length===0){
-      return { ok:false, motivo:'No hay ningún sustituto libre y que conozca '+salaNombre(empleado.salaId)+' para esas fechas.', sinSustituto:true };
-    }
-    sustituto = disponibles[0];
+  } else if(salaId){
+    sustituto = sustitutosDisponibles(salaId, fechaInicio, fechaFinOrNull)[0];
+    if(!sustituto) return falla('No hay ningún sustituto libre que conozca '+salaNombre(salaId)+' esas fechas. Usa "Que cubra un compañero".');
   }
-  const sol = { id:'s'+(state.nextSolId++), tipo:'baja', empleadoId, fechaInicio, fechaFin:fechaFinOrNull||null, motivoBaja:motivo||'', estado:'aprobada', sustitutoId:sustituto.id, coberturaTipo, creadoEn: Date.now() };
+  if(sustituto) coberturaTipo = salaEn(sustituto, fechaInicio) ? 'companero' : 'sustituto';
+  const sol = { id:'s'+(state.nextSolId++), tipo:'baja', empleadoId, fechaInicio, fechaFin:fechaFinOrNull||null, motivoBaja:(motivo||'').replace(/[<>&]/g,''), estado:'aprobada', sustitutoId:sustituto?sustituto.id:null, coberturaTipo, creadoEn: Date.now() };
   state.solicitudes.push(sol);
-  if(coberturaManual){
-    registrarCompensacion(sustituto.id, coberturaManual.compTipo, coberturaManual.compCantidad, 'Cubrió a '+empleado.nombre+' ('+fechaInicio+' a '+(fechaFinOrNull||'indefinido')+')', sol.id);
-  }
+  compensarSiCompanero(sol, coberturaManual);
   return { ok:true, sol, sustituto };
 }
-function finalizarBaja(solId, fechaFin){
+function compensarSiCompanero(sol, cob){
+  if(!cob || sol.coberturaTipo!=='companero' || !(cob.compCantidad>0)) return;
+  registrarCompensacion(sol.sustitutoId, cob.compTipo, cob.compCantidad, 'Cubrió a '+empleadoById(sol.empleadoId).nombre+(sol.tipo==='vacante'?' en '+salaNombre(empleadoById(sol.empleadoId).salaId):'')+' ('+sol.fechaInicio+' a '+(sol.fechaFin||'indefinido')+')', sol.id);
+}
+// Alguien ocupa un puesto en el que no hay nadie. Se guarda un "puesto vacante" con su turno, solo entre esas fechas
+function crearVacante(ctx, cob){
+  if(personaOcupada(cob.personaId, ctx.fechaInicio, ctx.fechaFin)) return { ok:false, motivo:'Esa persona ya está ausente o cubriendo otra cosa esas fechas.' };
+  const v = { id:'v'+Date.now()+Math.floor(Math.random()*1000), nombre:'Puesto vacante', vacante:true, salaId:ctx.salaId, turnoId:ctx.turnoId, fechaIngreso:ctx.fechaInicio, salida:ctx.fechaFin };
+  state.vacantes.push(v);
+  const sustituto = empleadoById(cob.personaId);
+  const sol = { id:'s'+(state.nextSolId++), tipo:'vacante', empleadoId:v.id, fechaInicio:ctx.fechaInicio, fechaFin:ctx.fechaFin, estado:'aprobada', sustitutoId:sustituto.id, coberturaTipo: salaEn(sustituto, ctx.fechaInicio)?'companero':'sustituto', creadoEn:Date.now() };
+  state.solicitudes.push(sol);
+  compensarSiCompanero(sol, cob);
+  return { ok:true, sol, sustituto };
+}
+// Cambia quién cubre una ausencia desde un día. Lo anterior a ese día se queda como estaba
+function relevar(solId, desde, cob){
+  let sol = state.solicitudes.find(s=>s.id===solId); if(!sol) return { ok:false, motivo:'Esa ausencia ya no existe.' };
+  if(!desde) return { ok:false, motivo:'Elige desde qué día.' };
+  if(desde<sol.fechaInicio) desde = sol.fechaInicio;
+  if(sol.fechaFin && desde>sol.fechaFin) return { ok:false, motivo:'Ese día la ausencia ya ha terminado.' };
+  const nadie = !cob.personaId;
+  if(!nadie && personaOcupada(cob.personaId, desde, sol.fechaFin, sol.id)) return { ok:false, motivo:'Esa persona ya está ausente o cubriendo otra cosa esas fechas.' };
+  if(nadie && sol.tipo==='vacante'){
+    const v = empleadoById(sol.empleadoId);
+    if(desde===sol.fechaInicio) quitarSolicitud(sol.id);
+    else { sol.fechaFin = addDays(desde,-1); if(v) v.salida = sol.fechaFin; }
+    return { ok:true, sol, sustituto:null, terminado:true };
+  }
+  if(desde>sol.fechaInicio){
+    const nueva = Object.assign({}, sol, { id:'s'+(state.nextSolId++), fechaInicio:desde, continuaDe:sol.id });
+    sol.fechaFin = addDays(desde,-1);
+    state.solicitudes.push(nueva); sol = nueva;
+  } else state.compensaciones = state.compensaciones.filter(c=>!(c.solicitudId===sol.id && c.estado==='pendiente'));
+  const sustituto = nadie ? null : empleadoById(cob.personaId);
+  sol.sustitutoId = sustituto ? sustituto.id : null;
+  sol.coberturaTipo = sustituto ? (salaEn(sustituto, desde)?'companero':'sustituto') : null;
+  compensarSiCompanero(sol, cob);
+  return { ok:true, sol, sustituto };
+}
+// Quita una ausencia y lo que dependía de ella
+function quitarSolicitud(id){
+  const s = state.solicitudes.find(x=>x.id===id); if(!s) return;
+  state.solicitudes = state.solicitudes.filter(x=>x.id!==id);
+  state.compensaciones = state.compensaciones.filter(c=>!(c.solicitudId===id && c.estado==='pendiente'));
+  if(s.tipo==='vacante' && !state.solicitudes.some(x=>x.empleadoId===s.empleadoId)) state.vacantes = state.vacantes.filter(v=>v.id!==s.empleadoId);
+  if(s.compId){ const c = state.compensaciones.find(x=>x.id===s.compId); if(c){ c.devueltos = Math.max(0,(c.devueltos||0)-1); c.estado = 'pendiente'; } }
+}
+// Devuelve un día libre a quien cubrió a un compañero
+function devolverDia(compId, fecha, personaId){
+  const c = state.compensaciones.find(x=>x.id===compId), emp = c && empleadoById(c.empleadoId);
+  if(!emp || !fecha) return { ok:false, motivo:'Elige el día.' };
+  const r = rolDia(emp, fecha);
+  if(salaEn(emp, fecha) && r==='n') return { ok:false, motivo:'Ese día '+emp.nombre+' ya libra. Elige un día en que le toque trabajar.' };
+  if(personaOcupada(emp.id, fecha, fecha)) return { ok:false, motivo:emp.nombre+' ya está ausente o cubriendo a alguien ese día.' };
+  if(personaId){
+    if(personaOcupada(personaId, fecha, fecha)) return { ok:false, motivo:'Quien iba a cubrir ya está ocupado ese día.' };
+    if(rolDia(empleadoById(personaId), fecha)===r && salaEn(empleadoById(personaId), fecha)) return { ok:false, motivo:empleadoById(personaId).nombre+' ya trabaja a esa misma hora.' };
+  }
+  const sub = personaId ? empleadoById(personaId) : null;
+  const sol = { id:'s'+(state.nextSolId++), tipo:'devuelto', empleadoId:emp.id, fechaInicio:fecha, fechaFin:fecha, estado:'aprobada', sustitutoId:sub?sub.id:null, coberturaTipo: sub?(salaEn(sub,fecha)?'companero':'sustituto'):null, compId, motivoBaja:c.motivo, creadoEn:Date.now() };
+  state.solicitudes.push(sol);
+  c.devueltos = (c.devueltos||0)+1; if(c.devueltos>=c.cantidad) c.estado = 'liquidada';
+  return { ok:true, sol, sustituto:sub };
+}
+// Quién puede cubrir y cómo le viene, de mejor a peor
+function candidatosCobertura(objetivo, ini, fin, ignorarSolId){
+  const hasta = fin || addDays(ini,30), dias = [];
+  for(let d=ini; d<=hasta; d=addDays(d,1)){ const r = rolBase(objetivo,d); if(r!=='n') dias.push({d,r}); }
+  const salaId = salaEn(objetivo, ini);
+  return state.empleados.filter(e=>e.id!==objetivo.id && activoEn(e,ini) && activoEn(e,fin||ini) && !personaOcupada(e.id, ini, fin, ignorarSolId)).map(e=>{
+    if(!salaEn(e,ini)){ const sabe = e.salasConocidas.includes(salaId); return { e, orden:sabe?0:3, mismo:0, sust:true, txt:'sustituto, '+(sabe?'libre':'NO conoce esta sala') }; }
+    const mismo = dias.filter(x=>rolDia(e,x.d)===x.r).length, doble = dias.filter(x=>{ const r=rolDia(e,x.d); return r!=='n' && r!==x.r; }).length;
+    const uno = dias.length===1;
+    return { e, mismo, orden: mismo?4:doble?2:1, txt: mismo ? 'ya trabaja a esa hora'+(uno?'':' '+mismo+' de '+dias.length+' días') : doble ? 'haría doble turno'+(uno?'':' '+doble+' de '+dias.length+' días') : 'libra' };
+  }).sort((a,b)=>a.orden-b.orden || a.mismo-b.mismo || a.e.nombre.localeCompare(b.e.nombre));
+}
+function diasDeTrabajo(objetivo, ini, fin){ let n=0; if(!fin) return 1; for(let d=ini; d<=fin; d=addDays(d,1)) if(rolBase(objetivo,d)!=='n') n++; return n; }
+function finalizarBaja(solId, vuelve){
   const sol = state.solicitudes.find(s=>s.id===solId);
-  if(sol) sol.fechaFin = fechaFin;
+  if(sol) sol.fechaFin = addDays(vuelve,-1); // el día que vuelve ya trabaja
 }
 
 function moverEmpleadoDeSala(empId, nuevaSalaId){
@@ -1091,14 +1385,14 @@ function moverEmpleadoDeSala(empId, nuevaSalaId){
   empleadoById(empId).salaId = nuevaSalaId || null;
 }
 
-function agregarEmpleado(nombre, salaId){
-  const id = 'e'+Date.now();
-  const posicion = salaId ? salaById(salaId).miembros.length : 0;
-  const turnoId = state.plantillasTurno[posicion % state.plantillasTurno.length].id;
-  const emp = { id, nombre: nombre||'Nuevo empleado', fechaIngreso: todayStr(), salaId: salaId||null,
+function agregarEmpleado(nombre, salaId, desde){
+  const id = 'e'+Date.now()+Math.floor(Math.random()*1000);
+  const inicio = desde || todayStr();
+  const turnoId = salaId ? turnoLibreEn(salaId, inicio, true) : state.plantillasTurno[0].id;
+  const emp = { id, nombre: nombre||'Nuevo empleado', fechaIngreso: inicio, salaId: salaId||null,
     codigo: codigoUnico(), preferencias: [], bonusManual:{puntos:0,motivo:''},
     salasConocidas: salaId ? [salaId] : [], habilidades:'', turnoId, diasPorAnio: {},
-    fechaNacimiento:'', dni:'', nss:'', email:'', telefono:'', tipoContrato:'fijo', categoria:'' };
+    email:'', telefono:'', tipoContrato:'fijo', categoria:'' };
   state.empleados.push(emp);
   if(salaId) salaById(salaId).miembros.push(id);
   return emp;
@@ -1108,7 +1402,7 @@ function eliminarEmpleado(empId){
   state.empleados = state.empleados.filter(e=>e.id!==empId);
   state.salas.forEach(s=>{ s.miembros = s.miembros.filter(id=>id!==empId); });
   if(emp0 && emp0.accesoUid){ try{ fbDB.ref('usuarios/'+emp0.accesoUid).remove().catch(()=>{}); }catch(e){} }
-  try{ fbDB.ref('preferencias/'+empId).remove().catch(()=>{}); }catch(e){}
+  try{ fbDB.ref('preferencias/'+empId).remove().catch(()=>{}); fbDB.ref('publico/'+empId).remove().catch(()=>{}); delete publicadas[empId]; }catch(e){}
   state.solicitudes = state.solicitudes.filter(s=>s.empleadoId!==empId);
   state.compensaciones = state.compensaciones.filter(c=>c.empleadoId!==empId);
   state.diasExtra = (state.diasExtra||[]).filter(d=>d.empleadoId!==empId);
@@ -1120,14 +1414,30 @@ function eliminarEmpleado(empId){
 }
 
 // Detecta si, en una sala y fecha dadas, dos miembros calculan el mismo turno (mañana o tarde) a la vez
-function coberturaEnFecha(empleadoId, dateStr){
-  return state.solicitudes.some(s => s.empleadoId===empleadoId && s.estado==='aprobada' && dateStr>=s.fechaInicio && (!s.fechaFin || dateStr<=s.fechaFin));
+function ausenciaPropia(empleadoId, dateStr){
+  const l = state.solicitudes.filter(s => s.empleadoId===empleadoId && s.estado==='aprobada' && dateStr>=s.fechaInicio && (!s.fechaFin || dateStr<=s.fechaFin));
+  return l.find(s=>s.tipo==='baja') || l[0];
 }
+// Si quien cubría ya no trabaja aquí o él mismo está ausente ese día, el puesto cuenta como SIN cubrir
 function ausenciaEnFecha(empleadoId, dateStr){
-  return state.solicitudes.find(s => s.empleadoId===empleadoId && s.estado==='aprobada' && dateStr>=s.fechaInicio && (!s.fechaFin || dateStr<=s.fechaFin));
+  const s = ausenciaPropia(empleadoId, dateStr);
+  if(!s || !s.sustitutoId) return s;
+  const sub = empleadoById(s.sustitutoId);
+  if(!sub || !activoEn(sub, dateStr) || ausenciaPropia(sub.id, dateStr)) return Object.assign({}, s, { sustitutoId:null });
+  return s;
 }
+// Hasta cuándo cuenta de verdad una ausencia (si la persona se va antes, acaba ese día). null = no llega a empezar
+function finReal(s){
+  const e = empleadoById(s.empleadoId);
+  if(!e || !e.salida) return { fin:s.fechaFin||null };
+  if(s.fechaInicio > e.salida) return null;
+  return { fin: (!s.fechaFin || s.fechaFin>e.salida) ? e.salida : s.fechaFin };
+}
+function chocan(s, ini, fin){ const r = finReal(s); return !!r && overlaps(ini, fin, s.fechaInicio, r.fin); }
 
+function esPlantillaDeEjemplo(){ return state.empleados.filter(e=>/^Empleado \d+$/.test(e.nombre)).length >= 10; }
 function cargarNombresReales(datos){
+  if(!esPlantillaDeEjemplo()) throw new Error('bloqueado');
   state.salas.forEach(sala=>{
     const num = Number(sala.id.replace('s',''));
     const lista = datos.salas && datos.salas[num];
@@ -1140,15 +1450,6 @@ function cargarNombresReales(datos){
   });
   const sub = state.empleados.find(e=>!e.salaId);
   if(sub && datos.sustituto){ sub.nombre = datos.sustituto.nombre; sub.fechaIngreso = datos.sustituto.ingreso; }
-}
-function cargarFichasPersonales(datos){
-  let n=0;
-  (datos.fichas||[]).forEach(f=>{
-    const emp = state.empleados.find(e=>e.nombre===f.nombre);
-    if(!emp) return;
-    emp.dni=f.dni||''; emp.fechaNacimiento=f.fechaNacimiento||''; emp.email=f.email||''; n++;
-  });
-  return n;
 }
 function elegirArchivoJSON(alLeer){
   const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
@@ -1165,6 +1466,7 @@ function elegirArchivoJSON(alLeer){
 function render(){
   const root = document.getElementById('root');
   if(!session.role){ root.innerHTML = renderLogin(); attachLoginHandlers(); return; }
+  if(session.role==='admin' && state) sincronizarSalas();
   root.innerHTML = `
     <button class="hamburger-btn" id="btn-hamburger">☰</button>
     <div class="sidebar-overlay ${sidebarAbierto?'show':''}" id="sidebar-overlay"></div>
@@ -1245,7 +1547,7 @@ function renderAyuda(){
       </div>
       <div class="card">
         <h2>Tu horario</h2>
-        <p class="subtle-note">Más abajo tienes el calendario de este mes y el principio del siguiente, con tu turno de cada día: azul = mañana, dorado = tarde, gris = libre, morado = vacaciones o baja.</p>
+        <p class="subtle-note">Más abajo tienes el calendario de este mes y el principio del siguiente, con tu turno de cada día: azul = mañana, naranja = tarde, verde = libre, morado = vacaciones, rojo = baja.</p>
       </div>
       <div class="card">
         <h2>¿Algo no cuadra?</h2>
@@ -1372,30 +1674,37 @@ function attachLoginHandlers(){
 function fmtDM(f){ return f.slice(8)+'/'+f.slice(5,7); }
 // Turno de una persona ese día; un sustituto solo "trabaja" los días que cubre a alguien
 function rolPropio(emp, f){
-  if(emp.salaId) return rolDia(emp, f);
+  if(ausenciaPropia(emp.id, f)) return salaEn(emp, f) ? rolDia(emp, f) : 'm'; // el sustituto ausente se marca siempre
+  if(salaEn(emp, f)){ const r = rolDia(emp, f); if(r!=='n') return r; }
   const c = coberturaDelDia(f); if(c) return c.rol;
   const s = state.solicitudes.find(x=>x.estado==='aprobada' && x.sustitutoId===emp.id && f>=x.fechaInicio && (!x.fechaFin || f<=x.fechaFin));
   if(s){ const cub = empleadoById(s.empleadoId); if(cub){ const r = rolDia(cub, f); if(r==='m'||r==='t') return r; } }
   return 'n';
 }
+function tramoCob(c, f){
+  if(!c.tr || !c.tr.length) return { sec:c.sec, ancla:c.ancla, sala:c.sala };
+  let t = c.tr[0]; for(const x of c.tr){ if(x.d<=f) t = x; }
+  return t;
+}
 function coberturaDelDia(f){
   for(const c of (state.coberturas||[])){
     if(c.desde<=f && (!c.hasta || f<=c.hasta)){
-      const n=c.sec.length, r=c.sec[((daysBetween(c.ancla,f)%n)+n)%n];
-      if(r==='m'||r==='t') return { rol:r, sala:c.sala, cubre:c.cubre };
+      const t = tramoCob(c,f), n=t.sec.length, r=t.sec[((daysBetween(t.ancla,f)%n)+n)%n];
+      if(r==='m'||r==='t') return { rol:r, sala:t.sala||c.sala, cubre:c.cubre };
     }
   }
   return null;
 }
 function estadoDelDia(emp, f){
   const aus = ausenciaEnFecha(emp.id, f);
-  if(aus) return { cls:'v', txt: aus.tipo==='baja'?'De baja':'De vacaciones', sub:'', letra:'V', pill:'v' };
+  const cAus = aus && ({baja:'b',devuelto:'n'}[aus.tipo]||'v');
+  if(aus) return { cls:cAus, txt: aus.tipo==='baja'?'De baja':aus.tipo==='devuelto'?'Libre (día devuelto)':'De vacaciones', sub:'', letra:{b:'B',n:'L',v:'V'}[cAus], pill:cAus };
   const cob = coberturaDelDia(f);
-  if(cob) return { cls:cob.rol, txt: (cob.rol==='m'?'Mañana':'Tarde')+' · cubres', sub: cob.sala+' · a '+cob.cubre, letra: cob.rol==='m'?'M':'T', pill:cob.rol };
-  if(!emp.salaId) return { cls:'n', txt:'Sin cobertura', sub:'', letra:'–', pill:'' };
+  if(cob) return { cls:cob.rol, txt: (cob.rol==='m'?'Mañana':'Tarde')+' · cubres', sub: cob.sala+' · a '+cob.cubre+(salaEn(emp,f) && ['m','t'].includes(rolDia(emp,f)) && rolDia(emp,f)!==cob.rol ? ' (además de tu turno de '+(rolDia(emp,f)==='m'?'mañana':'tarde')+')' : ''), letra: cob.rol==='m'?'M':'T', pill:cob.rol };
+  if(!salaEn(emp, f)) return { cls:'n', txt:'Sin cobertura', sub:'', letra:'–', pill:'' };
   const r = rolDia(emp, f);
-  const sala = salaById(emp.salaId);
-  return { cls:r, txt: r==='m'?'Mañana':r==='t'?'Tarde':'Descanso', sub: r==='n' ? '' : (sala?sala.nombre:''), letra: r==='m'?'M':r==='t'?'T':'L', pill:r };
+  const sala = salaById(salaEn(emp, f));
+  return { cls:r, txt: r==='m'?'Mañana':r==='t'?'Tarde':'Libre', sub: r==='n' ? '' : (sala?sala.nombre:''), letra: r==='m'?'M':r==='t'?'T':'L', pill:r };
 }
 function renderHoyEmpleado(){
   const emp = empleadoById(session.empleadoId);
@@ -1415,8 +1724,8 @@ function renderHoyEmpleado(){
   }
   return `<div class="card hoy-card">
     <div class="hoy-grid">
-      <div class="hoy-bloque"><div class="hoy-et">Hoy · ${nom(hoy)}</div><div class="hoy-val ${dh.cls}">${dh.txt}</div><div class="hoy-sub">${dh.sub||'&nbsp;'}</div></div>
-      <div class="hoy-bloque"><div class="hoy-et">Mañana · ${nom(man)}</div><div class="hoy-val ${dm.cls}">${dm.txt}</div><div class="hoy-sub">${dm.sub||'&nbsp;'}</div></div>
+      <div class="hoy-bloque ${dh.cls}"><div class="hoy-et">Hoy · ${nom(hoy)}</div><div class="hoy-val ${dh.cls}">${dh.txt}</div><div class="hoy-sub">${dh.sub||'&nbsp;'}</div></div>
+      <div class="hoy-bloque ${dm.cls}"><div class="hoy-et">Mañana · ${nom(man)}</div><div class="hoy-val ${dm.cls}">${dm.txt}</div><div class="hoy-sub">${dm.sub||'&nbsp;'}</div></div>
     </div>
     <div class="hoy-semana">${semana}</div>${vac}
   </div>`;
@@ -1434,9 +1743,9 @@ function renderMisCoberturas(){
     const ini = c.desde>hoy ? c.desde : hoy;
     const fin = (c.hasta && c.hasta<limite) ? c.hasta : limite;
     for(let d=ini; d<=fin; d=addDays(d,1)){
-      const n = c.sec.length, i = ((daysBetween(c.ancla,d)%n)+n)%n;
-      const r = c.sec[i];
-      if(r==='m' || r==='t') filas.push({ d, r, c });
+      const tt = tramoCob(c,d), n = tt.sec.length, i = ((daysBetween(tt.ancla,d)%n)+n)%n;
+      const r = tt.sec[i];
+      if((r==='m' || r==='t') && !ausenciaPropia(emp.id, d)) filas.push({ d, r, c:Object.assign({}, c, { sala: tt.sala||c.sala }) });
     }
   });
   filas.sort((a,b)=> a.d<b.d ? -1 : a.d>b.d ? 1 : 0);
@@ -1474,7 +1783,7 @@ function renderMisPreferenciasBase(opts){
     const role = rolPropio(emp, dateStr);
     const ausencia = ausenciaEnFecha(emp.id, dateStr);
     const sustitutoNombre = (ausencia && role!=='n' && ausencia.sustitutoId) ? empleadoById(ausencia.sustitutoId).nombre : null;
-    proximosCells += celdaDia(dateStr, role, '', sustitutoNombre, ausencia && ausencia.tipo==='baja');
+    proximosCells += celdaDia(dateStr, role, ausencia, sustitutoNombre);
   }
   const cfg = state.config; let prefRows='';
   for(let i=0;i<6;i++){
@@ -1483,18 +1792,18 @@ function renderMisPreferenciasBase(opts){
     if(val){
       const asignada = state.solicitudes.some(s=>s.empleadoId===emp.id && s.estado==='aprobada' && s.fechaInicio===val);
       if(asignada) estadoTxt = `<span class="badge aprobada">Asignada</span>`;
-      else if(!dentroDePeriodoPermitido(val, addDays(val, DIAS_PERIODO-1))) estadoTxt = `<span class="badge conflicto">Fuera de fechas permitidas</span>`;
+      else if(!dentroDePeriodoPermitido(val, finPeriodo(val))) estadoTxt = `<span class="badge conflicto">Fuera de fechas permitidas</span>`;
       else if(emp.salaId && !esInicioValidoDeBloque(emp.id, val)) estadoTxt = `<span class="badge conflicto">Empieza a mitad de turno</span>`;
       else estadoTxt = `<span class="badge pendiente">Pendiente</span>`;
     }
-    prefRows += `<div class="pref-row"><span class="rank-label"><span class="rank-pill">${i+1}º</span>${cfg.puntosPreferencia[i]} pts</span><input type="date" data-pref-idx="${i}" value="${val}" min="${todayStr()}"><span class="muted small" data-fin-idx="${i}">${val ? 'Periodo vacacional hasta el '+fmtDM(addDays(val, DIAS_PERIODO-1)) : ''}</span>${estadoTxt}</div>`;
+    prefRows += `<div class="pref-row"><span class="rank-label"><span class="rank-pill">${i+1}º</span>${cfg.puntosPreferencia[i]} pts</span><input type="date" data-pref-idx="${i}" value="${val}" min="${todayStr()}"><span class="muted small" data-fin-idx="${i}">${val ? 'Periodo vacacional hasta el '+fmtDM(finPeriodo(val)) : ''}</span>${estadoTxt}</div>`;
   }
   const misAusencias = state.config.mostrarVacacionesEmpleados
     ? state.solicitudes.filter(s=>s.empleadoId===emp.id && s.estado==='aprobada').sort((a,b)=>a.fechaInicio.localeCompare(b.fechaInicio))
     : null;
   const filasMisAusencias = misAusencias ? (misAusencias.map(s=>`
     <tr>
-      <td>${s.tipo==='baja'?'Baja':'Vacaciones'}</td>
+      <td>${TIPO_AUSENCIA[s.tipo]||''}</td>
       <td>${s.fechaInicio} → ${s.fechaFin||'en curso'}</td>
     </tr>`).join('') || `<tr><td colspan="2" class="muted">Todavía no tienes ninguna aprobada.</td></tr>`) : '';
 
@@ -1519,7 +1828,7 @@ function renderMisPreferenciasBase(opts){
     <div class="card">
       <h2>Tu horario — ${nombreMesActual}</h2>
       ${gridMesActual}
-      <div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot n"></span>Libre</span><span><span class="dot v"></span>Vacaciones/baja</span></div>
+      <div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot n"></span>Libre</span><span><span class="dot v"></span>Vacaciones</span><span><span class="dot b"></span>Baja</span></div>
     </div>
     <div class="card">
       <h2>Primeros 10 días de ${nombreMesSiguiente}</h2>
@@ -1534,8 +1843,8 @@ let resumenTrabajoOrden = { campo:'nombre', asc:true };
 function renderResumenAnual(){
   const yearOptions = [resumenAnualYear-1, resumenAnualYear, resumenAnualYear+1].filter((v,i,a)=>a.indexOf(v)===i).map(y=>`<option value="${y}" ${y===resumenAnualYear?'selected':''}>${y}</option>`).join('');
   const datos = state.empleados.map(emp=>{
-    const vacacionesAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='vacaciones' && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
-    const bajasAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='baja' && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
+    const vacacionesAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='vacaciones' && !s.continuaDe && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
+    const bajasAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='baja' && !s.continuaDe && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
     const vecesCubrio = state.solicitudes.filter(s=>s.sustitutoId===emp.id && s.coberturaTipo==='companero' && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
     const compsPendientes = state.compensaciones.filter(c=>c.empleadoId===emp.id && c.estado==='pendiente');
     const diasPend = compsPendientes.filter(c=>c.tipo==='dias_extra').reduce((a,c)=>a+c.cantidad,0);
@@ -1550,7 +1859,7 @@ function renderResumenAnual(){
       <td>${d.diasPend>0?d.diasPend+' días':''} ${d.horasPend>0?d.horasPend+' horas':''}${(d.diasPend===0&&d.horasPend===0)?'—':''}</td>
     </tr>`).join('') || `<tr><td colspan="5" class="muted">Sin movimientos este año.</td></tr>`;
 
-  const filasDias = state.empleados.filter(e=>e.salaId).map(emp=>{
+  const filasDias = state.empleados.filter(e=>e.salaId && (!e.salida || e.salida>=resumenAnualYear+'-01-01')).map(emp=>{
     const asignados = diasAsignados(emp, resumenAnualYear);
     const tomados = diasTomados(emp, resumenAnualYear);
     const excede = tomados > asignados;
@@ -1561,8 +1870,8 @@ function renderResumenAnual(){
     </tr>`;
   }).join('');
 
-  const esperado = state.config.diasLaborablesEsperados;
-  const empleadosConSala = state.empleados.filter(e=>e.salaId);
+  const esperado = reglaAnio(resumenAnualYear).dias;
+  const empleadosConSala = state.empleados.filter(e=>e.salaId && (!e.salida || e.salida>=resumenAnualYear+'-01-01'));
   let datosTrabajo = empleadosConSala.map(emp=>({ emp, r: resumenTrabajoAnual(emp, resumenAnualYear) }));
   const maxManana = Math.max(1, ...datosTrabajo.map(d=>d.r.diasManana));
   const maxTarde = Math.max(1, ...datosTrabajo.map(d=>d.r.diasTarde));
@@ -1593,7 +1902,7 @@ function renderResumenAnual(){
     else if(diferencia<0) diferenciaTxt = `<span style="color:var(--muted);">le faltan ${-diferencia} día(s)</span>`;
     else diferenciaTxt = `<span style="color:var(--success);">justo</span>`;
     return `<tr>
-      <td>${emp.nombre}<br><span class="muted small">${salaNombre(emp.salaId)} — ${plantillaById(emp.turnoId).nombre}</span></td>
+      <td>${emp.nombre}<br><span class="muted small">${salaNombre(emp.salaId)} — ${turnoActual(emp).nombre}</span></td>
       <td>${barraVisual(r.diasManana, maxManana, 'var(--m-color)')}</td>
       <td>${barraVisual(r.diasTarde, maxTarde, 'var(--t-color)')}</td>
       <td>${barraVisual(r.diasFinDeSemana, maxFindes, 'var(--warn)')}</td>
@@ -1634,7 +1943,7 @@ function claseDia(dateStr){
 // descanso normal, vacaciones o baja), tenga o no sustituto cubriéndolo. Es un chequeo de carga
 // real de plantilla, no de huecos sin cubrir (eso ya lo mira "Problemas a revisar" por separado).
 function balanceDia(fecha){
-  const fijos = state.empleados.filter(e=>e.salaId);
+  const fijos = state.empleados.filter(e=>activoEn(e,fecha) && salaEn(e,fecha));
   const totalFijos = fijos.length;
   let librando = 0;
   fijos.forEach(emp=>{
@@ -1665,10 +1974,10 @@ function diasQueExcederianBalance(empleadoId, fechaInicio, fechaFin){
 // comparado con lo esperado (2 por sala). Menos de lo esperado = falta cobertura; más = hay
 // algún solapamiento (doble turno) sumando gente de más.
 function puestosDia(fecha){
-  const salasActivas = state.salas.filter(s=>s.miembros.length>0);
+  const salasActivas = state.salas.filter(s=>miembrosEn(s,fecha).length>0);
   let cubiertos = 0;
   salasActivas.forEach(sala=>{
-    sala.miembros.forEach(empId=>{
+    miembrosEn(sala,fecha).forEach(empId=>{
       const role = rolDia(empleadoById(empId), fecha);
       const ausencia = ausenciaEnFecha(empId, fecha);
       if((role==='m'||role==='t') && !(ausencia && !ausencia.sustitutoId)) cubiertos++;
@@ -1747,10 +2056,10 @@ function calcularProblemas(){
   for(let i=0; i<30; i++){
     const fecha = addDays(hoy, i);
     state.salas.forEach(sala=>{
-      if(sala.miembros.length===0) return; // ya se avisa aparte
+      if(miembrosEn(sala,fecha).length===0) return; // ya se avisa aparte
       let mCount=0, tCount=0;
       const dup = detectarSolapamiento(sala, fecha);
-      sala.miembros.forEach(empId=>{
+      miembrosEn(sala,fecha).forEach(empId=>{
         const role = rolDia(empleadoById(empId), fecha);
         const ausencia = ausenciaEnFecha(empId, fecha);
         if(ausencia && role!=='n' && !ausencia.sustitutoId){
@@ -1771,7 +2080,22 @@ function calcularProblemas(){
       if(b.excede) problemas.push({fecha, texto: 'Hoy libran '+b.librando+' de '+b.totalFijos+' (trabajando '+b.trabajando+') — revisa si hay demasiadas vacaciones/bajas solapadas ese día'});
     }
   }
-  state.salas.forEach(s=>{ if(s.miembros.length===0) problemas.push({fecha:hoy, texto: s.nombre+': sin ningún empleado asignado'}); });
+  state.solicitudes.filter(x=>x.estado==='aprobada' && x.tipo==='vacaciones' && x.fechaFin && x.fechaFin>=hoy).forEach(x=>{
+    const emp = empleadoById(x.empleadoId); if(!emp || !emp.salaId) return;
+    const vuelta = addDays(x.fechaFin,1), rv = rolBase(emp, vuelta);
+    if(!activoEn(emp, vuelta) || ausenciaPropia(emp.id, vuelta)) return;
+    if(rv==='n') problemas.push({fecha:vuelta, texto: emp.nombre+': vuelve de vacaciones el '+vuelta+' en un día libre (empezará a trabajar después)'});
+    else if(rv===rolBase(emp, x.fechaFin)) problemas.push({fecha:vuelta, texto: emp.nombre+': vuelve de vacaciones el '+vuelta+' a mitad de un bloque de trabajo'});
+  });
+  state.solicitudes.filter(x=>x.estado==='aprobada' && x.tipo==='vacaciones' && (!x.fechaFin || x.fechaFin>=hoy)).forEach(x=>{
+    const emp = empleadoById(x.empleadoId); if(!emp || !emp.salaId) return;
+    if(x.continuaDe || !activoEn(emp, x.fechaInicio)) return;
+    if(!(emp.cambiosTurno||[]).length && !(emp.cambiosSala||[]).length) return;
+    if(!esInicioValidoDeBloque(emp.id, x.fechaInicio)) problemas.push({fecha:x.fechaInicio<hoy?hoy:x.fechaInicio, texto: emp.nombre+': sus vacaciones del '+x.fechaInicio+' al '+(x.fechaFin||'?')+' empiezan a mitad de turno tras un cambio de turno o sala — hay que ajustarlas'});
+    const sv = x.sustitutoId && empleadoById(x.sustitutoId), salaV = salaEn(emp, x.fechaInicio);
+    if(sv && !sv.salaId && salaV && !(sv.salasConocidas||[]).includes(salaV)) problemas.push({fecha:x.fechaInicio<hoy?hoy:x.fechaInicio, texto: emp.nombre+': el sustituto '+sv.nombre+' de sus vacaciones del '+x.fechaInicio+' no conoce '+salaNombre(salaV)+' — hay que cambiarlo'});
+  });
+  state.salas.forEach(s=>{ if(miembrosEn(s,hoy).length===0) problemas.push({fecha:hoy, texto: s.nombre+': sin ningún empleado asignado'}); });
 
   // Bajas abiertas hace mucho sin fecha de vuelta, para que no se olviden
   state.solicitudes.filter(s=>s.tipo==='baja' && s.estado==='aprobada' && !s.fechaFin).forEach(s=>{
@@ -1779,6 +2103,12 @@ function calcularProblemas(){
     if(diasAbierta>=30){
       problemas.push({fecha:hoy, texto: 'Baja de '+empleadoById(s.empleadoId).nombre+' lleva abierta '+diasAbierta+' días sin fecha de vuelta — revisa si sigue de baja'});
     }
+  });
+  // Ausencias que se pisan en la misma persona (por ejemplo, baja dentro de unas vacaciones)
+  state.empleados.forEach(e=>{
+    const l = state.solicitudes.filter(s=>s.empleadoId===e.id && s.estado==='aprobada' && (!s.fechaFin || s.fechaFin>=hoy));
+    for(let i=0;i<l.length;i++) for(let j=i+1;j<l.length;j++) if(overlaps(l[i].fechaInicio,l[i].fechaFin,l[j].fechaInicio,l[j].fechaFin))
+      problemas.push({fecha:hoy, texto: e.nombre+': tiene dos ausencias a la vez ('+TIPO_AUSENCIA[l[i].tipo]+' del '+l[i].fechaInicio+' y '+TIPO_AUSENCIA[l[j].tipo]+' del '+l[j].fechaInicio+') — quita una en "Ausencias confirmadas"'});
   });
   return problemas;
 }
@@ -1811,7 +2141,7 @@ function renderResumen(){
   state.salas.forEach(sala=>{
     let mName='', tName='';
     let salaOk = true;
-    sala.miembros.forEach(empId=>{
+    miembrosEn(sala,fecha).forEach(empId=>{
       const role = rolDia(empleadoById(empId), fecha);
       let dn = empleadoById(empId).nombre;
       const ausencia = ausenciaEnFecha(empId, fecha);
@@ -1822,7 +2152,7 @@ function renderResumen(){
       if(role==='m') mName = mName ? mName+' / '+dn : dn;
       if(role==='t') tName = tName ? tName+' / '+dn : dn;
     });
-    if(sala.miembros.length===0){ avisos.push(sala.nombre+': no tiene empleados asignados'); salaOk=false; }
+    if(miembrosEn(sala,fecha).length===0){ avisos.push(sala.nombre+': no tiene empleados asignados'); salaOk=false; }
     tarjetasSalas += `<div class="card" style="padding:12px 16px; margin-bottom:0; border-left:4px solid ${salaOk?'var(--success)':'var(--danger)'};">
       <b>${salaOk?'✓':'⚠'} ${sala.nombre}</b>
     </div>`;
@@ -1833,13 +2163,13 @@ function renderResumen(){
     </tr>`;
   });
 
-  const ausenciasDia = state.solicitudes.filter(s=>s.estado==='aprobada' && fecha>=s.fechaInicio && (!s.fechaFin || fecha<=s.fechaFin));
+  const ausenciasDia = state.empleados.concat(state.vacantes).filter(e=>activoEn(e,fecha)).map(e=>ausenciaEnFecha(e.id,fecha)).filter(Boolean);
   const filasAusencias = ausenciasDia.map(s=>{
     const emp = empleadoById(s.empleadoId);
     const sustituto = s.sustitutoId ? empleadoById(s.sustitutoId) : null;
     return `<tr>
       <td>${emp.nombre}<br><span class="muted small">${salaNombre(emp.salaId)}</span></td>
-      <td>${s.tipo==='baja' ? '<span class="badge baja">Baja</span>' : '<span class="badge aprobada">Vacaciones</span>'}</td>
+      <td>${badgeTipo(s.tipo)}</td>
       <td>${sustituto ? sustituto.nombre + (s.coberturaTipo==='companero'?' (compañero)':'') : '<span style="color:var(--danger);">sin asignar</span>'}</td>
       <td class="small muted">${s.fechaInicio} → ${s.fechaFin||'en curso'}</td>
     </tr>`;
@@ -1880,11 +2210,12 @@ function renderResumen(){
 function diasAsignadosPorDefecto(empleado, year){
   const ingreso = parseDate(empleado.fechaIngreso);
   const anioIngreso = ingreso.getUTCFullYear();
-  if(anioIngreso < year) return DIAS_PERIODO;
+  const total = diasPeriodoEn(year+'-12-31') * reglaAnio(year).periodos;
+  if(anioIngreso < year) return total;
   if(anioIngreso > year) return 0;
   const mesIngreso = ingreso.getUTCMonth(); // 0-11
   const mesesRestantes = 12 - mesIngreso;
-  return Math.round(DIAS_PERIODO * mesesRestantes / 12);
+  return Math.round(total * mesesRestantes / 12);
 }
 function diasAsignados(empleado, year){
   if(empleado.diasPorAnio && empleado.diasPorAnio[year]!=null) return empleado.diasPorAnio[year];
@@ -1914,12 +2245,12 @@ function resumenTrabajoAnual(empleado, year){
 }
 
 function contarAsignacionesPendientes(){
-  return state.empleados.filter(e=>e.preferencias.some(p=>p.fechaInicio) &&
+  return plantillaActual().filter(e=>e.preferencias.some(p=>p.fechaInicio) &&
     !e.preferencias.some(p=>p.fechaInicio && state.solicitudes.some(s=>s.empleadoId===e.id && s.estado==='aprobada' && s.fechaInicio===p.fechaInicio))
   ).length;
 }
 function empleadosSinPreferencias(){
-  return state.empleados.filter(e=>e.salaId && !e.preferencias.some(p=>p.fechaInicio) && !state.solicitudes.some(s=>s.empleadoId===e.id && s.estado==='aprobada'));
+  return plantillaActual().filter(e=>e.salaId && !e.preferencias.some(p=>p.fechaInicio) && !state.solicitudes.some(s=>s.empleadoId===e.id && s.estado==='aprobada'));
 }
 // Busca el periodo vacacional libre más cercano a una fecha preferida (mirando hacia delante y hacia atrás)
 function sugerirFechaAlternativa(empleadoId, fechaPreferida){
@@ -1928,10 +2259,10 @@ function sugerirFechaAlternativa(empleadoId, fechaPreferida){
     for(const signo of [1,-1]){
       const candidata = addDays(fechaPreferida, dist*signo);
       if(candidata < todayStr()) continue;
-      const fin = addDays(candidata, DIAS_PERIODO-1);
+      const fin = finPeriodo(candidata);
       if(!dentroDePeriodoPermitido(candidata, fin)) continue;
       if(!esInicioValidoDeBloque(empleadoId, candidata)) continue;
-      if(sustitutosDisponibles(emp.salaId, candidata, fin).length===0) continue;
+      if(sustitutosDisponibles(salaEn(emp, candidata), candidata, fin).length===0) continue;
       return candidata;
     }
   }
@@ -1939,7 +2270,7 @@ function sugerirFechaAlternativa(empleadoId, fechaPreferida){
 }
 
 function renderAsignacion(){
-  const rows = state.empleados.filter(e=>e.salaId || e.preferencias.some(p=>p.fechaInicio)).map(emp=>{
+  const rows = plantillaActual().filter(e=>e.salaId || e.preferencias.some(p=>p.fechaInicio)).map(emp=>{
     const sala = salaById(emp.salaId) || { nombre:'Sustituto' };
     const esSust = !emp.salaId;
     if(emp.preferencias.length===0){
@@ -1948,12 +2279,12 @@ function renderAsignacion(){
     let algunaViable = false;
     const choiceRows = emp.preferencias.map((p, idx)=>{
       if(!p.fechaInicio) return '';
-      const fechaFin = addDays(p.fechaInicio, DIAS_PERIODO-1);
+      const fechaFin = finPeriodo(p.fechaInicio);
       const yaAsignado = state.solicitudes.find(s=>s.empleadoId===emp.id && s.estado==='aprobada' && s.fechaInicio===p.fechaInicio);
       const permitido = dentroDePeriodoPermitido(p.fechaInicio, fechaFin);
       const inicioValido = esSust ? true : esInicioValidoDeBloque(emp.id, p.fechaInicio);
       const disponibles = esSust ? ((permitido && !personaOcupada(emp.id, p.fechaInicio, fechaFin)) ? [emp] : [])
-        : ((permitido && inicioValido) ? sustitutosDisponibles(emp.salaId, p.fechaInicio, fechaFin) : []);
+        : ((permitido && inicioValido) ? sustitutosDisponibles(salaEn(emp, p.fechaInicio), p.fechaInicio, fechaFin) : []);
       const pts = calcularPuntos(emp, p.fechaInicio, idx);
       let estadoTxt;
       let avisoBalance = '';
@@ -2039,8 +2370,15 @@ function renderAsignacion(){
 }
 
 // ---------- Admin: Bajas ----------
+let vacForm = null; // formulario de "Cubrir un puesto vacante"
+function nuevaVacForm(){
+  const hoy = todayStr(), sala = state.salas.find(x=>miembrosEn(x,hoy).length<3) || state.salas[0];
+  return { salaId:sala.id, desde:hoy, hasta:addDays(hoy,11), turnoId:turnoLibreEn(sala.id,hoy) };
+}
 function renderBajas(){
-  const empOptions = state.empleados.filter(e=>e.salaId).map(e=>`<option value="${e.id}">${e.nombre} — ${salaById(e.salaId).nombre}</option>`).join('');
+  const empOptions = plantillaActual().filter(e=>e.salaId).map(e=>`<option value="${e.id}">${e.nombre} — ${salaById(e.salaId).nombre}</option>`).join('');
+  const empOptionsTodos = empOptions + plantillaActual().filter(e=>!e.salaId).map(e=>`<option value="${e.id}">${e.nombre} — sustituto</option>`).join('');
+  if(!vacForm || !vacForm.tocado) vacForm = nuevaVacForm(); // si no lo ha tocado nadie, se propone de nuevo
   const activas = state.solicitudes.filter(s=>s.tipo==='baja' && s.estado==='aprobada' && (!s.fechaFin || s.fechaFin>=todayStr()));
   const historial = state.solicitudes.filter(s=>s.tipo==='baja').sort((a,b)=>b.fechaInicio.localeCompare(a.fechaInicio));
   const filasExtra = [...(state.diasExtra||[])].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(d=>{
@@ -2063,14 +2401,25 @@ function renderBajas(){
       <h2>Registrar baja / imprevisto</h2>
       <p class="subtle-note">Para cuando alguien falta sin planificarlo (baja médica, urgencia...). Se asigna automáticamente el primer sustituto libre que conozca esa sala.</p>
       <div class="row" style="margin-top:10px;">
-        <div class="field"><label>Empleado</label><select id="sel-baja-emp">${empOptions}</select></div>
+        <div class="field"><label>Empleado</label><select id="sel-baja-emp">${empOptionsTodos}</select></div>
         <div class="field"><label>Desde</label><input type="date" id="inp-baja-inicio" value="${todayStr()}"></div>
-        <div class="field"><label>Hasta (opcional, si no se sabe déjalo vacío)</label><input type="date" id="inp-baja-fin"></div>
+        <div class="field"><label>Último día de baja (vacío si no se sabe)</label><input type="date" id="inp-baja-fin"></div>
         <div class="field" style="min-width:200px;"><label>Motivo</label><input id="inp-baja-motivo" placeholder="Ej. baja médica"></div>
         <button class="primary" id="btn-crear-baja">Registrar (sustituto externo)</button>
         <button class="ghost" id="btn-crear-baja-companero">Que cubra un compañero</button>
       </div>
-      <p class="subtle-note">"Compañero" registra además cuántos días extra o horas pagadas se le deben por cubrir.</p>
+      <p class="subtle-note">Si es solo un día, pon la misma fecha en "Desde" y en "Último día". Con "compañero" se apunta lo que se le debe; el día se le devuelve en <b>Ausencias confirmadas → Días que se deben</b>.</p>
+    </div>
+    <div class="card">
+      <h2>Cubrir un puesto vacante</h2>
+      <p class="subtle-note">Para cuando en una sala falta gente porque alguien se fue o cambió de sala. Eliges la sala y las fechas; el turno que falta se propone solo.</p>
+      <div class="row" style="margin-top:10px;">
+        <div class="field"><label>Sala</label><select id="sel-vac-sala">${state.salas.map(x=>`<option value="${x.id}" ${x.id===vacForm.salaId?'selected':''}>${x.nombre} (hoy ${miembrosEn(x,todayStr()).length})</option>`).join('')}</select></div>
+        <div class="field"><label>Desde</label><input type="date" id="inp-vac-desde" value="${vacForm.desde}"></div>
+        <div class="field"><label>Hasta</label><input type="date" id="inp-vac-hasta" value="${vacForm.hasta}"></div>
+        <div class="field"><label>Turno que falta</label><select id="sel-vac-turno">${state.plantillasTurno.map(x=>`<option value="${x.id}" ${x.id===vacForm.turnoId?'selected':''}>${x.nombre}</option>`).join('')}</select></div>
+        <button class="primary" id="btn-vac-elegir">Elegir quién lo cubre</button>
+      </div>
     </div>
     <div class="card">
       <h2>Día extra trabajado</h2>
@@ -2098,39 +2447,47 @@ function renderVacaciones(){
   const rows = [...state.solicitudes].sort((a,b)=>a.fechaInicio.localeCompare(b.fechaInicio)).map(s=>{
     const emp = empleadoById(s.empleadoId);
     const sustituto = s.sustitutoId ? empleadoById(s.sustitutoId) : null;
-    const tipoTxt = s.tipo==='baja' ? `<span class="badge baja">Baja</span>` : `<span class="badge aprobada">Vacaciones</span>`;
+    const tipoTxt = badgeTipo(s.tipo);
     return `<tr>
       <td>${emp.nombre}<br><span class="muted small">${salaNombre(emp.salaId)}</span></td>
       <td>${s.fechaInicio} → ${s.fechaFin||'en curso'}</td>
       <td>${tipoTxt}</td>
       <td class="small">${sustituto ? sustituto.nombre + (s.coberturaTipo==='companero' ? ' <span class="muted">(compañero)</span>' : '') : '<span style="color:var(--danger);">sin asignar</span>'}</td>
       <td class="small muted">${s.puntos ? ((s.rankIndex!=null ? (s.rankIndex+1)+'ª elección · ' : '')+s.puntos.total+' pts') : (s.motivoBaja||'—')}</td>
-      <td><button class="ghost danger-ghost" data-del="${s.id}">Quitar</button></td>
+      <td><button class="ghost" data-relevo="${s.id}">Cambiar quién cubre</button> <button class="ghost danger-ghost" data-del="${s.id}">Quitar</button></td>
     </tr>`;
   }).join('') || `<tr><td colspan="6" class="muted">Todavía no hay ausencias.</td></tr>`;
 
-  const compRows = state.compensaciones.map(c=>{
+  const compRows = [...state.compensaciones].sort((a,b)=>(a.estado==='pendiente'?0:1)-(b.estado==='pendiente'?0:1)).map(c=>{
     const emp = empleadoById(c.empleadoId);
     if(!emp) return '';
-    const tipoTxt = c.tipo==='horas_extra_pagadas' ? c.cantidad+' horas extra pagadas' : c.cantidad+' días extra libres';
+    const tipoTxt = c.tipo==='horas_extra_pagadas' ? c.cantidad+' horas extra pagadas' : c.tipo==='dias_vacaciones' ? c.cantidad+' día(s) de vacaciones' : c.cantidad+' día(s) libre(s)'+(c.devueltos?' — devueltos '+c.devueltos:'');
     return `<tr>
       <td>${emp.nombre}</td>
       <td>${tipoTxt}</td>
       <td class="small muted">${c.motivo}</td>
-      <td><span class="badge ${c.estado==='liquidada'?'aprobada':'conflicto'}">${c.estado==='liquidada'?'Liquidada':'Pendiente'}</span></td>
-      <td>${c.estado==='pendiente' ? `<button class="ghost" data-liquidar="${c.id}">Marcar liquidada</button>` : ''}</td>
+      <td><span class="badge ${c.estado==='liquidada'?'aprobada':'conflicto'}">${c.estado==='liquidada'?'Saldado':'Pendiente'}</span></td>
+      <td>${c.estado==='pendiente' ? (c.tipo==='dias_extra' && !haSalido(emp) ? `<button class="primary" data-devolver="${c.id}">Devolver un día</button> ` : '')+`<button class="ghost" data-liquidar="${c.id}">Marcar como saldado</button>`+(c.lote && !c.devueltos ? ` <button class="ghost danger-ghost" data-quitar-deuda="${c.id}">Quitar</button>` : '') : ''}</td>
     </tr>`;
   }).join('') || `<tr><td colspan="5" class="muted">No hay compensaciones registradas.</td></tr>`;
 
   return `
     <div class="card">
-      <div class="top-bar"><h2>Ausencias confirmadas (vacaciones y bajas)</h2><button class="ghost" id="btn-exportar-ausencias">⬇ Exportar CSV</button></div>
+      <div class="top-bar"><h2>Ausencias confirmadas </h2><button class="ghost" id="btn-exportar-ausencias">⬇ Exportar CSV</button></div>
       <div class="field" style="max-width:280px; margin-bottom:10px;"><input placeholder="Buscar por nombre..." data-filtrar-tabla="tabla-ausencias"></div>
       <table id="tabla-ausencias"><thead><tr><th>Empleado</th><th>Bloque</th><th>Tipo</th><th>Sustituto</th><th>Detalle</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     </div>
     <div class="card">
-      <h2>Compensaciones a compañeros</h2>
-      <p class="subtle-note">Días extra u horas pagadas que se deben por haber cubierto a alguien sin usar sustituto externo.</p>
+      <h2>Días que se deben</h2>
+      <p class="subtle-note">Lo que se debe a quien cubrió a un compañero o trabajó en su día libre. "Devolver un día" le pone libre el día que elijas y te deja decir quién lo cubre; propone primero al compañero al que ayudó.</p>
+      <details style="margin:12px 0;"><summary style="cursor:pointer; color:var(--accent); font-size:13.5px;">➕ Apuntar días que se deben a uno o a todos</summary>
+        <p class="subtle-note">Por ejemplo, por una reducción de jornada. Solo queda apuntado; después eliges qué día libra cada uno con "Devolver un día".</p>
+        <div class="row" style="margin-top:8px;">
+          <div class="field"><label>A quién</label><select id="sel-deuda-quien"><option value="">Elige…</option><option value="todos">A TODOS (${plantillaActual().length})</option>${plantillaActual().map(e=>`<option value="${e.id}">${e.nombre} — ${e.salaId?salaNombre(e.salaId):'sustituto'}</option>`).join('')}</select></div>
+          <div class="field" style="width:90px;"><label>Días</label><input type="number" id="inp-deuda-dias" min="1" max="60" step="1" value="1"></div>
+          <div class="field" style="min-width:230px;"><label>Motivo</label><input id="inp-deuda-motivo" maxlength="80" placeholder="Ej. Reducción de jornada 2027"></div>
+          <button class="primary" id="btn-deuda">Apuntar</button>
+        </div></details>
       <table><thead><tr><th>Empleado</th><th>Debe</th><th>Motivo</th><th>Estado</th><th></th></tr></thead><tbody>${compRows}</tbody></table>
     </div>
   `;
@@ -2159,7 +2516,7 @@ function renderHuecos(){
       } else {
         const ocupado = state.solicitudes.find(s=>s.estado==='aprobada' && dateStr>=s.fechaInicio && (!s.fechaFin || dateStr<=s.fechaFin));
         libre = !ocupado;
-        tip = ocupado ? (empleadoById(ocupado.empleadoId).nombre+(ocupado.tipo==='baja'?' (baja)':' (vacaciones)')) : 'Libre';
+        tip = ocupado ? (empleadoById(ocupado.empleadoId).nombre+' ('+TIPO_AUSENCIA[ocupado.tipo].toLowerCase()+')') : 'Libre';
       }
       const style = libre ? 'background:var(--success-soft); border-color:var(--success);' : 'background:var(--warn-soft); border-color:var(--warn);';
       cells += `<div class="cal-day mini" style="${style}" title="${tip}"><div class="num">${day}</div></div>`;
@@ -2215,17 +2572,20 @@ let calMonthSel = 5;
 let calYearSel = new Date().getFullYear();
 let calAnioCompleto = false;
 
-function celdaDia(dateStr, role, displayName, sustitutoNombre, esBaja){
-  const label = role==='m'?'M':role==='t'?'T':'L';
-  const cubierta = !!sustitutoNombre;
-  const claseColor = cubierta ? 'role-v' : 'role-'+role;
-  const dotClase = cubierta ? 'v' : role;
-  return `<div class="cal-day mini ${claseColor}${claseDia(dateStr)}">
-    <div class="num">${dateStr.slice(8)}/${dateStr.slice(5,7)}</div>
-    <div><span class="dot ${dotClase}"></span>${cubierta ? (esBaja?'Baja':'Vacaciones') : label}${sustitutoNombre?' · '+sustitutoNombre.split(' ')[0]:''}</div>
+function chipTurno(r, nombre){ const c = !nombre ? 'nadie' : /SIN CUBRIR|¿\?/.test(nombre) ? 'falta' : r; return `<div class="turno ${c}">${nombre||'—'}</div>`; }
+function celdaDia(dateStr, role, ausencia, sustitutoNombre){
+  const fuera = !!ausencia && role!=='n';
+  const que = fuera ? ({baja:'Baja',vacaciones:'Vacac.',devuelto:'Libre'}[ausencia.tipo]||'') : role==='m'?'Mañana':role==='t'?'Tarde':'Libre';
+  const color = !fuera ? role : ausencia.tipo==='baja' ? 'b' : ausencia.tipo==='devuelto' ? 'n' : 'v';
+  const empleado = session.role==='empleado', cob = empleado && !fuera && role!=='n' ? coberturaDelDia(dateStr) : null;
+  const yo = empleado ? empleadoById(session.empleadoId) : null;
+  const miSala = yo && !fuera && role!=='n' ? salaById(salaEn(yo, dateStr)) : null;
+  const extra = cob ? cob.sala : miSala ? miSala.nombre : (!empleado && fuera ? (sustitutoNombre ? sustitutoNombre.split(' ')[0] : '') : '');
+  const pasado = empleado && dateStr<todayStr();
+  return `<div class="cal-day mini role-${color}${claseDia(dateStr)}${pasado?' pasado':''}">
+    <div class="num">${Number(dateStr.slice(8))}</div><div class="que">${que}</div>${extra?`<div class="extra">${extra}</div>`:''}
   </div>`;
 }
-
 function renderMesGrid(empleado, year, month){
   const first = new Date(Date.UTC(year,month,1));
   const startOffset = (first.getUTCDay()+6)%7;
@@ -2237,7 +2597,7 @@ function renderMesGrid(empleado, year, month){
     const role = rolPropio(empleado, dateStr);
     const ausencia = ausenciaEnFecha(empleado.id, dateStr);
     const sustitutoNombre = (ausencia && role!=='n' && ausencia.sustitutoId) ? empleadoById(ausencia.sustitutoId).nombre : null;
-    cells += celdaDia(dateStr, role, '', sustitutoNombre, ausencia && ausencia.tipo==='baja');
+    cells += celdaDia(dateStr, role, ausencia, sustitutoNombre);
   }
   return `<div class="month-mini-grid">${DIAS_SEMANA.map(d=>`<div class="cal-head">${d}</div>`).join('')}${cells}</div>`;
 }
@@ -2246,14 +2606,15 @@ function renderCalendario(){
   if(!calSalaSel) calSalaSel = state.salas[0].id;
   if(!calEmpSel) calEmpSel = state.empleados[0].id;
   const salaOptions = state.salas.map(s=>`<option value="${s.id}" ${s.id===calSalaSel?'selected':''}>${s.nombre}</option>`).join('');
-  const empOptions = state.empleados.map(e=>`<option value="${e.id}" ${e.id===calEmpSel?'selected':''}>${e.nombre} — ${salaNombre(e.salaId)}</option>`).join('');
+  const empOptions = state.empleados.map(e=>`<option value="${e.id}" ${e.id===calEmpSel?'selected':''}>${e.nombre} — ${salaNombre(e.salaId)}${haSalido(e)?' (ya no trabaja)':''}</option>`).join('');
   const monthOptions = MESES.map((m,i)=>`<option value="${i}" ${i===calMonthSel?'selected':''}>${m}</option>`).join('');
   const yearOptions = [calYearSel-1, calYearSel, calYearSel+1, calYearSel+2].filter((v,i,a)=>a.indexOf(v)===i).map(y=>`<option value="${y}" ${y===calYearSel?'selected':''}>${y}</option>`).join('');
 
   let contenido='';
   if(calVista==='sala'){
     const sala = salaById(calSalaSel);
-    const miembroNombres = sala.miembros.map(id=>empleadoById(id).nombre);
+    const hoyIds = miembrosEn(sala, todayStr());
+    const miembroNombres = hoyIds.map(id=>empleadoById(id).nombre);
     if(calAnioCompleto){
       let blocks='';
       for(let m=0;m<12;m++){
@@ -2266,14 +2627,14 @@ function renderCalendario(){
         for(let day=1; day<=daysInMonth; day++){
           const dateStr = `${calYearSel}-${String(m+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
           let mName='', tName='';
-          sala.miembros.forEach((empId)=>{
+          miembrosEn(sala, dateStr).forEach((empId)=>{
             const role = rolDia(empleadoById(empId), dateStr);
             let dn = empleadoById(empId).nombre.split(' ')[0].slice(0,4);
             const ausencia = ausenciaEnFecha(empId, dateStr);
             if(ausencia && role!=='n'){ dn = ausencia.sustitutoId ? empleadoById(ausencia.sustitutoId).nombre.slice(0,4) : '¿?'; }
             if(role==='m') mName=dn; if(role==='t') tName=dn;
           });
-          cells += `<div class="cal-day mini${claseDia(dateStr)}"><div class="num">${day}</div><div><span class="dot m"></span>${mName}</div><div><span class="dot t"></span>${tName}</div></div>`;
+          cells += `<div class="cal-day mini${claseDia(dateStr)}"><div class="num">${day}</div>${chipTurno('m',mName)}${chipTurno('t',tName)}</div>`;
         }
         blocks += `<div class="month-block"><h3>${MESES[m]}</h3><div class="month-mini-grid">${DIAS_SEMANA.map(d=>`<div class="cal-head">${d}</div>`).join('')}${cells}</div></div>`;
       }
@@ -2288,7 +2649,7 @@ function renderCalendario(){
       for(let day=1; day<=daysInMonth; day++){
         const dateStr = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
         let mName='', tName='';
-        sala.miembros.forEach((empId)=>{
+        miembrosEn(sala, dateStr).forEach((empId)=>{
           const role = rolDia(empleadoById(empId), dateStr);
           let dn = empleadoById(empId).nombre.split(' ')[0];
           const ausencia = ausenciaEnFecha(empId, dateStr);
@@ -2309,19 +2670,19 @@ function renderCalendario(){
         if(sinCobertura.length) avisoHtml += `<div class="small" style="color:var(--danger);">⚠ ${sinCobertura.join(', ')}</div>`;
         const festivo = esFestivo(dateStr);
         const festivoHtml = festivo ? `<div class="small" style="color:var(--accent);">★ ${festivo.nombre}</div>` : '';
-        cells += `<div class="cal-day${warnClass}${claseDia(dateStr)}" ${tipTxt?`title="${tipTxt}"`:''}><div class="num">${day}</div><div class="shift-line"><span><span class="dot m"></span>${mName||'—'}</span></div><div class="shift-line"><span><span class="dot t"></span>${tName||'—'}</span></div>${avisoHtml}${festivoHtml}</div>`;
+        cells += `<div class="cal-day${warnClass}${claseDia(dateStr)}" ${tipTxt?`title="${tipTxt}"`:''}><div class="num">${day}</div>${chipTurno('m',mName)}${chipTurno('t',tName)}${avisoHtml}${festivoHtml}</div>`;
       }
       contenido = `<div class="grid-cal">${cells}</div>`;
     }
-    if(sala.miembros.length===0){
+    if(hoyIds.length===0){
       contenido = `<div class="warn-box">⚠ Esta sala no tiene ningún empleado asignado — no hay cobertura ni mañana ni tarde.</div>` + contenido;
-    } else if(sala.miembros.length!==3){
-      contenido = `<div class="warn-box">⚠ Esta sala tiene ${sala.miembros.length} personas en vez de 3 — puede que falte cobertura o haya solapamientos.</div>` + contenido;
+    } else if(hoyIds.length!==3){
+      contenido = `<div class="warn-box">⚠ Esta sala tiene hoy ${hoyIds.length} personas en vez de 3 — puede que falte cobertura o haya solapamientos.</div>` + contenido;
     }
     contenido = `<p class="subtle-note">Equipo de ${sala.nombre}: ${miembroNombres.join(', ')}.</p>` + contenido;
   } else {
     const emp = empleadoById(calEmpSel);
-    const etiqueta = emp.nombre + (emp.salaId ? ' — '+salaNombre(emp.salaId) : ' — sustituto') + ' — ' + plantillaById(emp.turnoId).nombre;
+    const etiqueta = emp.nombre + (emp.salaId ? ' — '+salaNombre(emp.salaId) : ' — sustituto') + ' — ' + turnoActual(emp).nombre;
     if(calAnioCompleto){
       let blocks='';
       for(let m=0;m<12;m++){
@@ -2350,45 +2711,50 @@ function renderCalendario(){
         <button class="ghost" id="btn-imprimir-cal">🖨 Imprimir / exportar PDF</button>
       </div>
       ${contenido}
-      <div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot n"></span>Descanso</span><span><span class="dot v"></span>Vacaciones/baja</span></div>
+      ${calVista==='sala' ? '<div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot b"></span>Sin cubrir</span></div>' : `<div class="legend"><span><span class="dot m"></span>Mañana</span><span><span class="dot t"></span>Tarde</span><span><span class="dot n"></span>Libre</span><span><span class="dot v"></span>Vacaciones</span><span><span class="dot b"></span>Baja</span></div>`}
     </div>
   `;
 }
 
 // ---------- Admin: Creador de turnos (plantillas) ----------
+function plantillaEnUso(id){ return state.empleados.concat(state.vacantes||[]).some(e=>((e.salaId||e.salaPartida) && e.turnoId===id) || (e.cambiosTurno||[]).some(c=>c.turnoId===id)); }
+const plantillasAbiertas = new Set(); // las que el administrador ha desbloqueado a propósito
 function agregarPlantilla(nombre){
   const id = 'p'+Date.now();
   state.plantillasTurno.push({ id, nombre: nombre||'Nueva plantilla', secuencia:['m','m','m','m','n','n','t','t','t','t','n','n'], anchorDate: todayStr() });
   return id;
 }
 function eliminarPlantilla(id){
-  if(state.empleados.some(e=>e.turnoId===id)) return false;
+  if(state.empleados.some(e=>e.turnoId===id || (e.cambiosTurno||[]).some(c=>c.turnoId===id))) return false;
   state.plantillasTurno = state.plantillasTurno.filter(p=>p.id!==id);
   return true;
 }
 
 function renderPlantillas(){
   const cards = state.plantillasTurno.map(p=>{
+    const enUso = plantillaEnUso(p.id), cerrada = enUso && !plantillasAbiertas.has(p.id), dis = cerrada?'disabled':'';
     const dias = p.secuencia.map((dia,i)=>`
       <span style="display:inline-flex; align-items:center; gap:2px; margin:2px;">
-        <select data-plantilla-dia="${p.id}" data-idx="${i}" style="width:64px; padding:4px 4px;">
+        <select ${dis} data-plantilla-dia="${p.id}" data-idx="${i}" style="width:64px; padding:4px 4px;">
           <option value="m" ${dia==='m'?'selected':''}>Mañana</option>
           <option value="t" ${dia==='t'?'selected':''}>Tarde</option>
           <option value="n" ${dia==='n'?'selected':''}>Descanso</option>
         </select>
-        <button class="ghost danger-ghost" style="padding:2px 6px;" data-quitar-dia="${p.id}" data-idx="${i}">×</button>
+        ${cerrada?'':`<button class="ghost danger-ghost" style="padding:2px 6px;" data-quitar-dia="${p.id}" data-idx="${i}">×</button>`}
       </span>`).join('');
-    const empleadosQueLoUsan = state.empleados.filter(e=>e.turnoId===p.id).length;
-    const enUso = empleadosQueLoUsan>0;
+    const empleadosQueLoUsan = plantillaActual().filter(e=>e.salaId && turnoActual(e).id===p.id).length;
     return `<div class="card">
       <div class="row" style="align-items:center;">
         <input data-plantilla-nombre="${p.id}" value="${p.nombre}" style="font-family:Georgia,serif; font-size:15px; flex:1; min-width:240px;">
         <button class="ghost danger-ghost" data-eliminar-plantilla="${p.id}" ${enUso?'disabled title="En uso, no se puede borrar"':''}>Eliminar plantilla</button>
       </div>
-      <div class="row" style="margin-top:6px;"><div class="field"><label>Fecha de inicio de este turno</label><input type="date" data-plantilla-anchor="${p.id}" value="${p.anchorDate}"></div></div>
+      <div class="row" style="margin-top:6px;"><div class="field"><label>Fecha de inicio de este turno</label><input type="date" ${dis} data-plantilla-anchor="${p.id}" value="${p.anchorDate}"></div></div>
       <p class="subtle-note">Ciclo de ${p.secuencia.length} días. Lo siguen ${empleadosQueLoUsan} empleado(s) ahora mismo.</p>
       <div style="margin-top:8px;">${dias}</div>
-      <button class="ghost" style="margin-top:8px;" data-agregar-dia="${p.id}">+ Añadir día</button>
+      ${cerrada ? `<div class="warn-box" style="margin-top:10px;">🔒 Este turno se está usando. Si lo cambias aquí, cambia también el calendario pasado.</div>
+        <div class="row" style="margin-top:8px;"><button class="primary" data-copiar-plantilla="${p.id}">Cambiarlo desde una fecha</button><button class="ghost danger-ghost" data-abrir-plantilla="${p.id}">Corregir también el pasado</button></div>`
+      : `<button class="ghost" style="margin-top:8px;" data-agregar-dia="${p.id}">+ Añadir día</button>`}
+      ${p.copiaDe && !enUso ? `<div class="row" style="margin-top:12px; align-items:flex-end;"><div class="field"><label>Cuando lo tengas listo, empieza el</label><input type="date" data-pasar-fecha="${p.id}" value="${todayStr()}"></div><button class="primary" data-pasar-plantilla="${p.id}">Ponérselo a todos los de "${plantillaById(p.copiaDe).nombre}"</button></div>` : ''}
     </div>`;
   }).join('');
   return `
@@ -2420,17 +2786,14 @@ function renderEquipos(){
           <div class="field"><label>Nombre</label><input data-emp="${e.id}" data-field="nombre" value="${e.nombre}"></div>
           <div class="field"><label>Fecha de ingreso</label><input type="date" data-emp="${e.id}" data-field="fechaIngreso" value="${e.fechaIngreso}"></div>
           ${bloqueAcceso(e)}${bloqueVacacionesSustituto(e)}
-          <div class="field"><label>Sala fija</label><select data-mover-sala="${e.id}">${opts}</select></div>
-          <div class="field"><label>Turno</label><select data-emp="${e.id}" data-field="turnoId">${turnoOpts}</select></div>
-          <button class="ghost danger-ghost" data-eliminar-emp="${e.id}">Eliminar</button>
+          ${bloqueSala(e, opts)}
+          ${bloqueTurnos(e)}
+          ${bloqueSalida(e)}
         </div>
         <div class="row" style="margin-top:8px;">
       <details style="margin-top:12px;">
         <summary style="cursor:pointer; font-size:13px; color:var(--muted);">📋 Ficha personal (clic para ver/editar)</summary>
         <div style="margin-top:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px;">
-          <div class="field"><label>Fecha de nacimiento</label><input type="date" data-emp-field="fechaNacimiento" data-emp-id="${e.id}" value="${e.fechaNacimiento||''}" ></div>
-          <div class="field"><label>DNI</label><input data-emp-field="dni" data-emp-id="${e.id}" value="${e.dni||''}" placeholder="12345678A"></div>
-          <div class="field"><label>Nº Seguridad Social</label><input data-emp-field="nss" data-emp-id="${e.id}" value="${e.nss||''}" placeholder="XXXXXXXXXXX"></div>
           <div class="field"><label>Email</label><input type="email" data-emp-field="email" data-emp-id="${e.id}" value="${e.email||''}" placeholder="correo@ejemplo.com"></div>
           <div class="field"><label>Teléfono</label><input data-emp-field="telefono" data-emp-id="${e.id}" value="${e.telefono||''}" placeholder="600000000"></div>
           <div class="field"><label>Tipo de contrato</label><select data-emp-field="tipoContrato" data-emp-id="${e.id}"><option value="fijo" ${e.tipoContrato==='fijo'?'selected':''}>Fijo</option><option value="temporal" ${e.tipoContrato==='temporal'?'selected':''}>Temporal</option><option value="parcial" ${e.tipoContrato==='parcial'?'selected':''}>Parcial</option></select></div>
@@ -2445,9 +2808,10 @@ function renderEquipos(){
     return `<div class="card">
       <h2><input data-sala="${sala.id}" data-field="nombre" value="${sala.nombre}" style="font-family:Georgia,serif;font-size:16px;background:none;border:none;color:var(--accent);padding:0;"></h2>
       ${miembros}
-      ${sala.miembros.length===0 ? `<p class="subtle-note" style="color:var(--danger);">⚠ Sala sin ningún empleado — sin cobertura.</p>` : sala.miembros.length!==3 ? `<p class="subtle-note" style="color:var(--danger);">⚠ Esta sala tiene ${sala.miembros.length} personas en vez de 3 — revisa la cobertura mañana/tarde.</p>` : ''}
+      ${miembrosEn(sala,todayStr()).length===0 ? `<p class="subtle-note" style="color:var(--danger);">⚠ Sala sin ningún empleado — sin cobertura.</p>` : miembrosEn(sala,todayStr()).length!==3 ? `<p class="subtle-note" style="color:var(--danger);">⚠ Esta sala tiene hoy ${miembrosEn(sala,todayStr()).length} personas en vez de 3 — revisa la cobertura mañana/tarde.</p>` : ''}
       <div class="row" style="margin-top:10px;">
         <div class="field"><label>Nombre del nuevo</label><input id="nuevo-nombre-${sala.id}" placeholder="Nombre"></div>
+        <div class="field"><label>Empieza el día</label><input type="date" id="nuevo-desde-${sala.id}" value="${todayStr()}"></div>
         <button class="ghost" data-anadir-sala="${sala.id}">+ Añadir empleado a esta sala</button>
       </div>
       <div class="row" style="margin-top:8px;">
@@ -2456,13 +2820,13 @@ function renderEquipos(){
       </div>
     </div>`;
   }).join('');
-  return renderMensajeGenerado() + cardAccesos() + salasHtml;
+  return renderMensajeGenerado() + cardAccesos() + salasHtml + cardSalidos();
 }
 
 // ---------- Admin: Sustitutos (varios, sin sala fija) ----------
 function renderSustitutos(){
   const salaOpts = `<option value="">Sin asignar (sustituto)</option>` + state.salas.map(s=>`<option value="${s.id}">${s.nombre}</option>`).join('');
-  const sustitutos = state.empleados.filter(e=>!e.salaId);
+  const sustitutos = plantillaActual().filter(e=>!e.salaId);
   const cards = sustitutos.map(e=>{
     const checks = state.salas.map(s=>`<label style="margin-right:10px; font-size:11.5px;"><input type="checkbox" data-conocida-emp="${e.id}" data-conocida-sala="${s.id}" ${e.salasConocidas.includes(s.id)?'checked':''}> ${s.nombre}</label>`).join('');
     return `<div class="member-card">
@@ -2470,16 +2834,14 @@ function renderSustitutos(){
         <div class="field"><label>Nombre</label><input data-emp="${e.id}" data-field="nombre" value="${e.nombre}"></div>
         <div class="field"><label>Fecha de ingreso</label><input type="date" data-emp="${e.id}" data-field="fechaIngreso" value="${e.fechaIngreso}"></div>
         ${bloqueAcceso(e)}${bloqueVacacionesSustituto(e)}
-        <div class="field"><label>Pasar a sala fija</label><select data-mover-sala="${e.id}">${salaOpts}</select></div>
-        <button class="ghost danger-ghost" data-eliminar-emp="${e.id}">Eliminar</button>
+        ${bloqueSala(e, salaOpts)}
+        ${bloqueTurnos(e)}
+        ${bloqueSalida(e)}
       </div>
       <div class="row" style="margin-top:8px;">
         <details style="margin-top:12px;">
           <summary style="cursor:pointer; font-size:13px; color:var(--muted);">📋 Ficha personal (clic para ver/editar)</summary>
           <div style="margin-top:10px; display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px;">
-            <div class="field"><label>Fecha de nacimiento</label><input type="date" data-emp-field="fechaNacimiento" data-emp-id="${e.id}" value="${e.fechaNacimiento||''}" ></div>
-            <div class="field"><label>DNI</label><input data-emp-field="dni" data-emp-id="${e.id}" value="${e.dni||''}" placeholder="12345678A"></div>
-            <div class="field"><label>Nº Seguridad Social</label><input data-emp-field="nss" data-emp-id="${e.id}" value="${e.nss||''}" placeholder="XXXXXXXXXXX"></div>
             <div class="field"><label>Email</label><input type="email" data-emp-field="email" data-emp-id="${e.id}" value="${e.email||''}" placeholder="correo@ejemplo.com"></div>
             <div class="field"><label>Teléfono</label><input data-emp-field="telefono" data-emp-id="${e.id}" value="${e.telefono||''}" placeholder="600000000"></div>
             <div class="field"><label>Tipo de contrato</label><select data-emp-field="tipoContrato" data-emp-id="${e.id}"><option value="fijo" ${e.tipoContrato==='fijo'?'selected':''}>Fijo</option><option value="temporal" ${e.tipoContrato==='temporal'?'selected':''}>Temporal</option><option value="parcial" ${e.tipoContrato==='parcial'?'selected':''}>Parcial</option></select></div>
@@ -2544,13 +2906,28 @@ function renderAjustes(){
     </div>
     <div class="card">
       <h2>Duración del periodo vacacional</h2>
-      <div class="row"><div class="field" style="width:100px;"><label>Días</label><input type="number" id="cfg-dias-periodo" min="1" max="60" value="${c.diasPeriodo||12}"></div></div>
-      <p class="subtle-note">Es lo que dura cada periodo de vacaciones. Los empleados solo eligen el día de inicio y el final se calcula con este número. Si lo cambias, afecta a las asignaciones y avisos nuevos; los periodos que ya tengas aprobados se quedan como están.</p>
+      <div class="row"><div class="field" style="width:130px;"><label>${(c.cambiosPeriodo||[]).length ? 'Días (de partida)' : 'Días'}</label><input type="number" id="cfg-dias-periodo" min="1" max="60" value="${c.diasPeriodo||12}"></div></div>
+      <p class="subtle-note">Es lo que dura cada periodo de vacaciones. Los empleados solo eligen el día de inicio y el final se calcula con este número. Las vacaciones ya aprobadas guardan su fecha de fin y no cambian nunca. Cambiar el número de partida corrige también las fechas anteriores al primer cambio.</p>
+      <h3 style="margin-top:14px; font-size:14px;">Cambiar la duración desde una fecha</h3>
+      <div class="row" style="align-items:flex-end; gap:6px;">
+        <div class="field" style="width:100px;"><label>Días</label><input type="number" id="inp-per-dias" min="1" max="60" value="${diasPeriodoEn(todayStr())}"></div>
+        <div class="field"><label>Para periodos que empiecen desde el</label><input type="date" id="inp-per-desde" value="${todayStr()}"></div>
+        <button class="primary" id="btn-per-aplicar">Aplicar</button>
+      </div>
+      ${(c.cambiosPeriodo||[]).slice().sort((a,b)=>a.desde.localeCompare(b.desde)).map(x=>`<div class="row" style="align-items:flex-end; gap:6px; margin-top:6px;">
+        <div class="field"><label>Desde</label><input type="date" data-per-fecha="${x.id}" value="${x.desde}"></div>
+        <div class="field" style="width:100px;"><label>Días</label><input type="number" min="1" max="60" data-per-dias="${x.id}" value="${x.dias}"></div>
+        <button class="ghost danger-ghost" data-per-borrar="${x.id}">Quitar</button></div>`).join('') || '<p class="subtle-note" style="margin-top:6px;">Todavía no hay cambios con fecha.</p>'}
+      ${(()=>{ const valores = [c.diasPeriodo||12].concat((c.cambiosPeriodo||[]).map(x=>x.dias)); const av = []; Array.from(new Set(valores)).forEach(d=>{ const m = turnosConProblemaDePeriodo(d); if(m.length) av.push('Con '+d+' días, estos turnos vuelven a mitad de bloque o en un día libre: '+m.join(', ')+'.'); }); return av.length ? '<div class="warn-box" style="margin-top:10px;">⚠ '+av.join('<br>')+'<br>Las vacaciones seguirán asignándose, pero la vuelta no encajará limpia con el turno.</div>' : '<p class="subtle-note" style="margin-top:10px;">✓ Con estos días, todos los turnos en uso vuelven al primer día de un bloque de trabajo.</p>'; })()}
     </div>
     <div class="card">
-      <h2>Días laborables esperados al año</h2>
-      <div class="row"><div class="field" style="width:100px;"><label>Días</label><input type="number" id="cfg-dias-laborables" value="${c.diasLaborablesEsperados}"></div></div>
-      <p class="subtle-note">Se usa en "Resumen anual" para comparar cuánto ha trabajado de verdad cada uno (mañana+tarde) contra lo esperado, y avisar si se le deben días.</p>
+      <h2>Días de trabajo y periodos de vacaciones al año</h2>
+      <p class="subtle-note">"Resumen anual" compara lo que trabaja cada uno con estos días. Los periodos son cuántas veces al año coge vacaciones cada uno. Si cambia el convenio, añade el año nuevo: los anteriores se quedan como estaban.</p>
+      <table style="margin-top:8px;"><thead><tr><th>Año</th><th>Días de trabajo</th><th>Periodos</th><th></th></tr></thead><tbody>
+        <tr><td>${(c.reglasAnio||[]).length ? 'Antes de '+Math.min(...c.reglasAnio.map(x=>x.anio)) : 'Todos los años'}</td><td><input type="number" id="cfg-dias-laborables" min="1" max="366" value="${c.diasLaborablesEsperados}" style="width:80px;"></td><td><input type="number" id="cfg-periodos-anio" min="1" max="6" value="${c.periodosAnio||1}" style="width:60px;"></td><td></td></tr>
+        ${(c.reglasAnio||[]).slice().sort((a,b)=>a.anio-b.anio).map(x=>`<tr><td>Desde ${x.anio}</td><td><input type="number" data-regla-dias="${x.anio}" min="1" max="366" value="${x.dias}" style="width:80px;"></td><td><input type="number" data-regla-periodos="${x.anio}" min="1" max="6" value="${x.periodos}" style="width:60px;"></td><td><button class="ghost danger-ghost" data-regla-borrar="${x.anio}">Quitar</button></td></tr>`).join('')}
+      </tbody></table>
+      <div class="row" style="align-items:flex-end; margin-top:12px;"><div class="field" style="width:110px;"><label>Cambia desde el año</label><input type="number" id="inp-regla-anio" min="2020" max="2100" value="${Math.max(new Date().getFullYear(), ...(c.reglasAnio||[]).map(x=>x.anio))+1}"></div><button class="primary" id="btn-regla-anadir">+ Añadir cambio</button></div>
     </div>
     <div class="card">
       <h2>Qué pueden ver los empleados</h2>
@@ -2588,9 +2965,8 @@ function renderAjustes(){
     </div>
     <div class="card">
       <h2>Datos</h2>
-      <button class="ghost" id="btn-cargar-reales">Cargar plantilla real (archivo nombres_reales.json)</button>
-      <button class="ghost" id="btn-cargar-fichas">Cargar fichas personales: DNI, nacimiento, correo (archivo datos_personales.json)</button>
-      <p class="subtle-note">Rellena nombre y turno real de cada uno según tu Excel (calibrado con los datos de enero-mayo 2026), emparejando por sala. Solo afecta a quien todavía tenga el nombre de ejemplo ("Empleado X"); no toca a nadie que ya hayas renombrado, ni borra salas, códigos, antigüedad ni ausencias guardadas.</p>
+      ${esPlantillaDeEjemplo() ? `<button class="ghost" id="btn-cargar-reales">Cargar plantilla real (archivo nombres_reales.json)</button>
+      <p class="subtle-note">Pone el nombre, turno e ingreso de cada persona. Solo se puede hacer una vez, al principio.</p>` : `<p class="subtle-note">🔒 La plantilla real ya está cargada. La carga está bloqueada para que no se mezclen los nombres.</p>`}
       <button class="ghost danger-ghost" id="btn-reset" style="margin-top:14px;">Borrar todos los datos y empezar de cero</button>
     </div>
   `;
@@ -2599,6 +2975,118 @@ function renderAjustes(){
 // ---------- Handlers ----------
 function attachHandlers(){
   document.querySelectorAll('.tab-btn[data-tab]').forEach(b=>{ b.onclick = ()=>{ activeTab=b.dataset.tab; sidebarAbierto=false; render(); }; });
+  document.querySelectorAll('[data-salida-guardar]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const e = empleadoById(btn.dataset.salidaGuardar); if(!e) return;
+      const f = document.querySelector('[data-salida-fecha="'+e.id+'"]').value;
+      if(!f){ showToast('Elige su último día'); return; }
+      if(e.fechaIngreso && f<e.fechaIngreso){ showToast('Es anterior a su fecha de ingreso ('+e.fechaIngreso+')'); return; }
+      const vac = state.solicitudes.filter(s=>s.empleadoId===e.id && (!s.fechaFin || s.fechaFin>f)).length;
+      const cub = state.solicitudes.filter(s=>s.sustitutoId===e.id && (!s.fechaFin || s.fechaFin>f)).length;
+      const deb = state.compensaciones.filter(c=>c.empleadoId===e.id && c.estado==='pendiente').length;
+      pedirConfirmacion(e.nombre+' trabaja hasta el '+f+' incluido. Después deja de aparecer y pierde el acceso. Su pasado no se toca.'+(vac?' Tiene '+vac+' ausencia(s) posteriores que ya no contarán.':'')+(cub?' Cubría a alguien después de esa fecha ('+cub+'): saldrá como SIN CUBRIR.':'')+(deb?' Ojo: se le deben días u horas ('+deb+' apunte/s).':''), async ()=>{
+        e.salida = f; sincronizarSalas(); registrarHistorial(e.nombre+' deja la empresa: último día '+f);
+        await saveState(); showToast('Guardado. Su puesto puedes cubrirlo en "Bajas / imprevistos"'); render();
+      });
+    };
+  });
+  document.querySelectorAll('[data-salida-quitar]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const e = empleadoById(btn.dataset.salidaQuitar); if(!e) return;
+      delete e.salida; delete publicadas[e.id]; sincronizarSalas(); registrarHistorial('Deshizo la salida de '+e.nombre);
+      await saveState(); showToast(e.accesoCodigo ? 'Salida deshecha' : 'Salida deshecha — créale un acceso nuevo en su ficha'); render();
+    };
+  });
+  document.querySelectorAll('[data-aplicar-sala]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const e = empleadoById(btn.dataset.aplicarSala); if(!e) return;
+      const nueva = document.querySelector('[data-nueva-sala="'+e.id+'"]').value || null;
+      const desde = document.querySelector('[data-nueva-sala-desde="'+e.id+'"]').value;
+      if(!desde){ showToast('Elige desde qué día vale el cambio'); return; }
+      if((salaEn(e, desde)||null)===nueva){ showToast('Ya está en esa sala ese día'); return; }
+      if(!(e.cambiosSala||[]).length) e.salaPartida = e.salaId || null;
+      e.cambiosSala = (e.cambiosSala||[]).filter(c=>c.desde!==desde);
+      e.cambiosSala.push({ id:'c'+Date.now()+Math.floor(Math.random()*1000), desde, salaId:nueva });
+      sincronizarSalas();
+      registrarHistorial('Cambió a '+e.nombre+' a '+salaNombre(nueva)+' desde '+desde);
+      await saveState(); showToast('Cambio de sala guardado desde '+desde+' — revisa "Problemas a revisar"'); render();
+    };
+  });
+  document.querySelectorAll('[data-csala-fecha],[data-csala-sala]').forEach(el=>{
+    el.onchange = async ()=>{
+      const [eid,cid] = (el.dataset.csalaFecha||el.dataset.csalaSala).split('|');
+      const e = empleadoById(eid); const c = e && (e.cambiosSala||[]).find(x=>x.id===cid); if(!c) return;
+      if(el.dataset.csalaFecha!==undefined){
+        if(!el.value){ el.value = c.desde; return; }
+        if((e.cambiosSala||[]).some(x=>x.id!==cid && x.desde===el.value)){ showToast('Ya hay un cambio en esa fecha'); el.value = c.desde; return; }
+        c.desde = el.value;
+      } else { c.salaId = el.value || null; }
+      sincronizarSalas();
+      registrarHistorial('Corrigió un cambio de sala de '+e.nombre+' ('+c.desde+' → '+salaNombre(c.salaId)+')');
+      await saveState(); showToast('Cambio corregido'); render();
+    };
+  });
+  document.querySelectorAll('[data-csala-borrar]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const [eid,cid] = btn.dataset.csalaBorrar.split('|');
+      const e = empleadoById(eid); const c = e && (e.cambiosSala||[]).find(x=>x.id===cid); if(!c) return;
+      pedirConfirmacion('¿Quitar el cambio de sala de '+e.nombre+' que empieza el '+c.desde+'? Volverá a la sala anterior desde esa fecha.', async ()=>{
+        e.cambiosSala = e.cambiosSala.filter(x=>x.id!==cid);
+        if(!e.cambiosSala.length){ const vuelve = e.salaPartida; delete e.salaPartida; e.cambiosSala = []; moverEmpleadoDeSala(e.id, vuelve||null); }
+        else sincronizarSalas();
+        registrarHistorial('Quitó un cambio de sala de '+e.nombre+' (desde '+c.desde+')');
+        await saveState(); showToast('Cambio quitado'); render();
+      });
+    };
+  });
+  document.querySelectorAll('[data-aplicar-cambio]').forEach(btn=>{
+    btn.onclick = async ()=>{
+      const e = empleadoById(btn.dataset.aplicarCambio); if(!e) return;
+      const turnoNuevo = document.querySelector('[data-nuevo-turno="'+e.id+'"]').value;
+      const desde = document.querySelector('[data-nuevo-desde="'+e.id+'"]').value;
+      if(!desde){ showToast('Elige desde qué día vale el cambio'); return; }
+      if(turnoEn(e, desde).id===turnoNuevo){ showToast('Ya tiene ese turno ese día'); return; }
+      e.cambiosTurno = (e.cambiosTurno||[]).filter(c=>c.desde!==desde);
+      e.cambiosTurno.push({ id:'c'+Date.now()+Math.floor(Math.random()*1000), desde, turnoId:turnoNuevo });
+      registrarHistorial('Cambió el turno de '+e.nombre+' a '+plantillaById(turnoNuevo).nombre+' desde '+desde);
+      await saveState(); showToast('Cambio de turno guardado desde '+desde+' — revisa "Problemas a revisar"'); render();
+    };
+  });
+  document.querySelectorAll('[data-cambio-fecha],[data-cambio-turno]').forEach(el=>{
+    el.onchange = async ()=>{
+      const [eid,cid] = (el.dataset.cambioFecha||el.dataset.cambioTurno).split('|');
+      const e = empleadoById(eid); const c = e && (e.cambiosTurno||[]).find(x=>x.id===cid); if(!c) return;
+      if(el.dataset.cambioFecha!==undefined){
+        if(!el.value){ el.value = c.desde; return; }
+        if((e.cambiosTurno||[]).some(x=>x.id!==cid && x.desde===el.value)){ showToast('Ya hay un cambio en esa fecha'); el.value = c.desde; return; }
+        c.desde = el.value;
+      } else { c.turnoId = el.value; }
+      registrarHistorial('Corrigió un cambio de turno de '+e.nombre+' ('+c.desde+' → '+plantillaById(c.turnoId).nombre+')');
+      await saveState(); showToast('Cambio corregido'); render();
+    };
+  });
+  document.querySelectorAll('[data-cambio-borrar]').forEach(btn=>{
+    btn.onclick = ()=>{
+      const [eid,cid] = btn.dataset.cambioBorrar.split('|');
+      const e = empleadoById(eid); const c = e && (e.cambiosTurno||[]).find(x=>x.id===cid); if(!c) return;
+      pedirConfirmacion('¿Quitar el cambio de turno de '+e.nombre+' que empieza el '+c.desde+'? Volverá a valer el turno anterior desde esa fecha.', async ()=>{
+        e.cambiosTurno = e.cambiosTurno.filter(x=>x.id!==cid);
+        registrarHistorial('Quitó un cambio de turno de '+e.nombre+' (desde '+c.desde+')');
+        await saveState(); showToast('Cambio quitado'); render();
+      });
+    };
+  });
+  document.querySelectorAll('[data-turno-partida]').forEach(sel=>{
+    sel.onchange = ()=>{
+      const e = empleadoById(sel.dataset.turnoPartida); if(!e) return;
+      const nuevo = sel.value, viejo = e.turnoId;
+      pedirConfirmacion('Vas a cambiar el turno de partida de '+e.nombre+'. Esto corrige también los días anteriores al primer cambio. ¿Seguro?', async ()=>{
+        e.turnoId = nuevo; registrarHistorial('Corrigió el turno de partida de '+e.nombre+' a '+plantillaById(nuevo).nombre);
+        await saveState(); showToast('Turno de partida corregido'); render();
+      });
+      sel.value = viejo;
+    };
+  });
   document.querySelectorAll('[data-vac-activas]').forEach(chk=>{
     chk.onchange = async ()=>{
       const e = empleadoById(chk.dataset.vacActivas); if(!e) return;
@@ -2691,6 +3179,10 @@ function attachHandlers(){
   if(btnCoberturaCancelar) btnCoberturaCancelar.onclick = cerrarModalCobertura;
   const btnCoberturaConfirmar = document.getElementById('btn-modal-cobertura-confirmar');
   if(btnCoberturaConfirmar) btnCoberturaConfirmar.onclick = confirmarModalCobertura;
+  const inpModalFecha = document.getElementById('inp-modal-fecha');
+  if(inpModalFecha) inpModalFecha.onchange = ()=>{ if(!inpModalFecha.value) return; if(modalCobertura.tipo==='devolver') modalCobertura.fecha = inpModalFecha.value; else modalCobertura.desde = inpModalFecha.value; render(); };
+  const selModalQuien = document.getElementById('sel-modal-companero'), divComp = document.getElementById('modal-comp');
+  if(selModalQuien && divComp){ const ver = ()=>{ const op = selModalQuien.selectedOptions[0]; divComp.style.display = (!op || !op.value || op.dataset.sust) ? 'none' : ''; }; selModalQuien.onchange = ver; ver(); }
   const overlayCobertura = document.getElementById('modal-cobertura-overlay');
   if(overlayCobertura) overlayCobertura.onclick = (e)=>{ if(e.target.id==='modal-cobertura-overlay') cerrarModalCobertura(); };
 
@@ -2723,7 +3215,7 @@ function attachHandlers(){
     document.querySelectorAll('[data-pref-idx]').forEach(inp=>{
       inp.addEventListener('change', ()=>{
         const sp = document.querySelector('[data-fin-idx="'+inp.dataset.prefIdx+'"]');
-        if(sp) sp.textContent = inp.value ? 'Periodo vacacional hasta el '+fmtDM(addDays(inp.value, DIAS_PERIODO-1)) : '';
+        if(sp) sp.textContent = inp.value ? 'Periodo vacacional hasta el '+fmtDM(finPeriodo(inp.value)) : '';
       });
     });
     const _bc = document.getElementById('btn-cambiar-codigo');
@@ -2748,8 +3240,8 @@ function attachHandlers(){
       emp.preferencias = prefs;
       try{ await fbDB.ref('preferencias/'+emp.id).set(JSON.stringify(prefs)); }
       catch(err){ showToast('⚠ No se pudo guardar: '+((err && err.message) || err)); return; }
-      const fueraPeriodo = prefs.filter(p=>p.fechaInicio && !dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio, DIAS_PERIODO-1)));
-      const fueraInicio = prefs.filter(p=>p.fechaInicio && dentroDePeriodoPermitido(p.fechaInicio, addDays(p.fechaInicio, DIAS_PERIODO-1)) && emp.salaId && !esInicioValidoDeBloque(emp.id, p.fechaInicio));
+      const fueraPeriodo = prefs.filter(p=>p.fechaInicio && !dentroDePeriodoPermitido(p.fechaInicio, finPeriodo(p.fechaInicio)));
+      const fueraInicio = prefs.filter(p=>p.fechaInicio && dentroDePeriodoPermitido(p.fechaInicio, finPeriodo(p.fechaInicio)) && emp.salaId && !esInicioValidoDeBloque(emp.id, p.fechaInicio));
       if(fueraPeriodo.length>0 || fueraInicio.length>0){
         const partes = [];
         if(fueraPeriodo.length) partes.push(fueraPeriodo.length+' fuera de lo permitido');
@@ -2772,7 +3264,9 @@ function attachHandlers(){
 
   if(activeTab==='asignacion'){
     document.querySelectorAll('[data-asignar]').forEach(btn=>{
-      btn.onclick = async ()=>{
+      btn.onclick = async (ev)=>{
+        const anio = btn.dataset.fecha.slice(0,4), tiene = periodosCogidos(btn.dataset.asignar, anio), max = reglaAnio(anio).periodos;
+        if(ev && tiene>=max){ pedirConfirmacion(empleadoById(btn.dataset.asignar).nombre+' ya tiene '+tiene+' periodo(s) de vacaciones en '+anio+' y le corresponde(n) '+max+'. ¿Darle otro?', ()=>btn.onclick()); return; }
         const res = asignarBloque(btn.dataset.asignar, btn.dataset.fecha, Number(btn.dataset.rank));
         if(!res.ok){ showToast(res.motivo); return; }
         if(res.sustituto) ultimoMensajeGenerado = generarMensajeCobertura(res.sol);
@@ -2874,25 +3368,47 @@ function attachHandlers(){
         });
       };
     });
+    const leerBaja = ()=>({ empId:document.getElementById('sel-baja-emp').value, inicio:document.getElementById('inp-baja-inicio').value, fin:document.getElementById('inp-baja-fin').value || null, motivo:document.getElementById('inp-baja-motivo').value });
     document.getElementById('btn-crear-baja').onclick = async ()=>{
-      const empId = document.getElementById('sel-baja-emp').value;
-      const inicio = document.getElementById('inp-baja-inicio').value;
-      const fin = document.getElementById('inp-baja-fin').value || null;
-      const motivo = document.getElementById('inp-baja-motivo').value;
+      const { empId, inicio, fin, motivo } = leerBaja();
       if(!inicio){ showToast('Elige una fecha de inicio'); return; }
-      const res = crearBaja(empId, inicio, fin, motivo);
-      if(!res.ok){ showToast(res.motivo); return; }
-      ultimoMensajeGenerado = generarMensajeCobertura(res.sol);
-      registrarHistorial('Registró baja de '+empleadoById(empId).nombre+' desde '+inicio+(fin?' hasta '+fin:' (sin fecha de vuelta)'));
-      await saveState(); showToast('Baja registrada — '+res.sustituto.nombre+' cubre'); render();
+      const hacer = async (parar)=>{
+        const res = crearBaja(empId, inicio, fin, motivo, null, parar);
+        if(res.vacaciones){ preguntarPararVacaciones(empId, res.vacaciones, inicio, ()=>hacer(true)); return; }
+        if(!res.ok){ showToast(res.motivo); render(); return; }
+        ultimoMensajeGenerado = res.sustituto ? generarMensajeCobertura(res.sol) : null;
+        registrarHistorial('Registró baja de '+empleadoById(empId).nombre+' desde '+inicio+(fin?' hasta '+fin:' (sin fecha de vuelta)'));
+        await saveState(); showToast(res.sustituto ? 'Baja registrada — '+res.sustituto.nombre+' cubre' : 'Baja registrada — mira si estaba cubriendo a alguien en "Problemas a revisar"'); render();
+      };
+      await hacer(false);
     };
     document.getElementById('btn-crear-baja-companero').onclick = ()=>{
-      const empId = document.getElementById('sel-baja-emp').value;
-      const inicio = document.getElementById('inp-baja-inicio').value;
-      const fin = document.getElementById('inp-baja-fin').value || null;
-      const motivo = document.getElementById('inp-baja-motivo').value;
+      const { empId, inicio, fin, motivo } = leerBaja();
       if(!inicio){ showToast('Elige una fecha de inicio'); return; }
+      if(fin && fin<inicio){ showToast('La fecha final es anterior a la de inicio'); return; }
+      if(!salaEn(empleadoById(empId), inicio)){ showToast('Es sustituto: registra su baja con el otro botón'); return; }
       abrirModalCobertura({ tipo:'baja', empleadoId: empId, fechaInicio: inicio, fechaFin: fin, motivo });
+    };
+    const cambiaVac = (recalcular)=>{
+      vacForm.tocado = true;
+      vacForm.salaId = document.getElementById('sel-vac-sala').value;
+      vacForm.desde = document.getElementById('inp-vac-desde').value || todayStr();
+      vacForm.hasta = document.getElementById('inp-vac-hasta').value;
+      vacForm.turnoId = recalcular ? turnoLibreEn(vacForm.salaId, vacForm.desde) : document.getElementById('sel-vac-turno').value;
+      if(recalcular) document.getElementById('sel-vac-turno').value = vacForm.turnoId;
+    };
+    document.getElementById('sel-vac-sala').onchange = ()=>cambiaVac(true);
+    document.getElementById('inp-vac-desde').onchange = ()=>cambiaVac(true);
+    document.getElementById('inp-vac-hasta').onchange = ()=>cambiaVac(false);
+    document.getElementById('sel-vac-turno').onchange = ()=>cambiaVac(false);
+    document.getElementById('btn-vac-elegir').onclick = ()=>{
+      cambiaVac(false);
+      if(!vacForm.hasta || vacForm.hasta<vacForm.desde){ showToast('Pon hasta qué día, igual o posterior al inicio'); return; }
+      const f = { salaId:vacForm.salaId, turnoId:vacForm.turnoId, fechaInicio:vacForm.desde, fechaFin:vacForm.hasta };
+      const abrir = ()=>abrirModalCobertura(Object.assign({ tipo:'vacante' }, f));
+      const sala = salaById(f.salaId); let pisa = 0;
+      for(let d=f.fechaInicio; d<=f.fechaFin; d=addDays(d,1)){ const r = rolBase({turnoId:f.turnoId}, d); if(r!=='n' && miembrosEn(sala,d).some(id=>rolDia(empleadoById(id),d)===r)) pisa++; }
+      if(pisa) pedirConfirmacion('En '+sala.nombre+' ya hay alguien a esa misma hora '+pisa+' día(s) de esas fechas. ¿Seguro que el puesto está vacío?', abrir); else abrir();
     };
     document.querySelectorAll('[data-fin-baja]').forEach(btn=>{
       btn.onclick = ()=>{ abrirModalFinBaja(btn.dataset.finBaja); };
@@ -2901,7 +3417,59 @@ function attachHandlers(){
 
   if(activeTab==='vacaciones'){
     document.querySelectorAll('[data-del]').forEach(btn=>{
-      btn.onclick = async ()=>{ state.solicitudes = state.solicitudes.filter(s=>s.id!==btn.dataset.del); await saveState(); render(); };
+      btn.onclick = ()=>{
+        const s = state.solicitudes.find(x=>x.id===btn.dataset.del); if(!s) return;
+        const n = empleadoById(s.empleadoId).nombre;
+        pedirConfirmacion('¿Quitar '+TIPO_AUSENCIA[s.tipo].toLowerCase()+' de '+n+' del '+s.fechaInicio+' al '+(s.fechaFin||'—')+'? Se borra también del calendario pasado.', async ()=>{
+          quitarSolicitud(s.id); registrarHistorial('Quitó '+TIPO_AUSENCIA[s.tipo].toLowerCase()+' de '+n+' ('+s.fechaInicio+')');
+          await saveState(); showToast('Quitado'); render();
+        });
+      };
+    });
+    document.querySelectorAll('[data-relevo]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const s = state.solicitudes.find(x=>x.id===btn.dataset.relevo); if(!s) return;
+        if(!salaEn(empleadoById(s.empleadoId), s.fechaInicio)){ showToast('Es sustituto: su puesto no necesita que lo cubran'); return; }
+        const hoy = todayStr();
+        abrirModalCobertura({ tipo:'relevo', solId:s.id, desde: (hoy>s.fechaInicio && (!s.fechaFin || hoy<=s.fechaFin)) ? hoy : s.fechaInicio });
+      };
+    });
+    document.getElementById('btn-deuda').onclick = ()=>{
+      const quien = document.getElementById('sel-deuda-quien').value, dias = Number(document.getElementById('inp-deuda-dias').value);
+      const motivo = document.getElementById('inp-deuda-motivo').value.replace(/[<>&]/g,'').trim();
+      if(!quien){ showToast('Elige a quién'); return; }
+      if(!(Number.isInteger(dias) && dias>=1 && dias<=60)){ showToast('Pon días enteros, entre 1 y 60'); return; }
+      if(!motivo){ showToast('Escribe el motivo, para acordarte después'); return; }
+      const lista = quien==='todos' ? plantillaActual() : [empleadoById(quien)], nombre = quien==='todos' ? 'TODOS ('+lista.length+' personas)' : lista[0].nombre;
+      const repe = lista.filter(e=>state.compensaciones.some(c=>c.empleadoId===e.id && c.lote && c.motivo===motivo)).length;
+      pedirConfirmacion('Se apuntan '+dias+' día(s) libre(s) a '+nombre+' por "'+motivo+'".'+(repe?' OJO: '+repe+' ya tiene(n) apuntado algo con ese mismo motivo.':''), async ()=>{
+        const lote = 'l'+Date.now();
+        lista.forEach(e=>{ registrarCompensacion(e.id, 'dias_extra', dias, motivo, null).lote = lote; });
+        registrarHistorial('Apuntó '+dias+' día(s) que se deben a '+nombre+': '+motivo);
+        await saveState(); showToast('Apuntado'); render();
+      });
+    };
+    document.querySelectorAll('[data-quitar-deuda]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const c = state.compensaciones.find(x=>x.id===btn.dataset.quitarDeuda); if(!c) return;
+        pedirConfirmacion('¿Quitar lo apuntado a '+empleadoById(c.empleadoId).nombre+' ('+c.cantidad+' día(s), '+c.motivo+')?', async ()=>{
+          state.compensaciones = state.compensaciones.filter(x=>x.id!==c.id); registrarHistorial('Quitó días que se debían a '+empleadoById(c.empleadoId).nombre+': '+c.motivo);
+          await saveState(); showToast('Quitado'); render();
+        });
+      };
+    });
+    document.querySelectorAll('[data-devolver]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const c = state.compensaciones.find(x=>x.id===btn.dataset.devolver); if(!c) return;
+        const emp = empleadoById(c.empleadoId), orig = state.solicitudes.find(x=>x.id===c.solicitudId);
+        const ayudado = orig && !empleadoById(orig.empleadoId).vacante ? orig.empleadoId : null;
+        let f = addDays(todayStr(),1);
+        // primer día en que trabaja y el compañero ayudado puede cubrirle librando
+        const vale = (d, conAyudado)=> (!salaEn(emp,d) || rolDia(emp,d)!=='n') && !personaOcupada(emp.id,d,d) && (!conAyudado || (ayudado && rolDia(empleadoById(ayudado),d)==='n' && !personaOcupada(ayudado,d,d)));
+        let hallado = null;
+        for(const con of [true,false]) for(let i=0;i<45 && !hallado;i++) if(vale(addDays(f,i),con)) hallado = addDays(f,i);
+        abrirModalCobertura({ tipo:'devolver', compId:c.id, fecha:hallado||f, ayudado });
+      };
     });
     document.querySelectorAll('[data-liquidar]').forEach(btn=>{
       btn.onclick = async ()=>{
@@ -2914,7 +3482,7 @@ function attachHandlers(){
       const filas = [...state.solicitudes].sort((a,b)=>a.fechaInicio.localeCompare(b.fechaInicio)).map(s=>{
         const emp = empleadoById(s.empleadoId);
         const sustituto = s.sustitutoId ? empleadoById(s.sustitutoId) : null;
-        return [emp.nombre, salaNombre(emp.salaId), s.tipo, s.fechaInicio, s.fechaFin||'en curso', sustituto?sustituto.nombre:'sin asignar', s.motivoBaja||''];
+        return [emp.nombre, salaNombre(emp.salaId), TIPO_AUSENCIA[s.tipo], s.fechaInicio, s.fechaFin||'en curso', sustituto?sustituto.nombre:'sin asignar', s.motivoBaja||''];
       });
       descargarCSV('ausencias-'+todayStr()+'.csv', ['Empleado','Sala','Tipo','Fecha inicio','Fecha fin','Sustituto','Motivo'], filas);
     };
@@ -2946,6 +3514,33 @@ function attachHandlers(){
       sel.onchange = async ()=>{
         plantillaById(sel.dataset.plantillaDia).secuencia[Number(sel.dataset.idx)] = sel.value;
         await saveState(); showToast('Guardado');
+      };
+    });
+    document.querySelectorAll('[data-copiar-plantilla]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const o = plantillaById(btn.dataset.copiarPlantilla);
+        state.plantillasTurno.push({ id:'p'+Date.now(), nombre:o.nombre+' (nuevo)', secuencia:o.secuencia.slice(), anchorDate:o.anchorDate, copiaDe:o.id });
+        await saveState(); showToast('Copia creada: es "'+o.nombre+' (nuevo)", al final de la lista'); render();
+      };
+    });
+    document.querySelectorAll('[data-abrir-plantilla]').forEach(btn=>{
+      btn.onclick = ()=>pedirConfirmacion('Lo que cambies en este turno cambiará también los días ya pasados de todos los que lo tienen. Úsalo solo para corregir un error.', ()=>{ plantillasAbiertas.add(btn.dataset.abrirPlantilla); render(); });
+    });
+    document.querySelectorAll('[data-pasar-plantilla]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const p = plantillaById(btn.dataset.pasarPlantilla), desde = document.querySelector('[data-pasar-fecha="'+p.id+'"]').value;
+        if(!desde){ showToast('Elige la fecha'); return; }
+        const quienes = plantillaActual().filter(e=>e.salaId && turnoEn(e,desde).id===p.copiaDe);
+        if(!quienes.length){ showToast('Nadie tiene ese turno en esa fecha'); return; }
+        pedirConfirmacion('Desde el '+desde+' pasan a "'+p.nombre+'": '+quienes.map(e=>e.nombre).join(', ')+'. Lo anterior no cambia.', async ()=>{
+          quienes.forEach(e=>{
+            e.cambiosTurno = (e.cambiosTurno||[]).filter(c=>c.desde!==desde);
+            e.cambiosTurno.forEach(c=>{ if(c.desde>desde && c.turnoId===p.copiaDe) c.turnoId = p.id; });
+            e.cambiosTurno.push({ id:'c'+Date.now()+Math.floor(Math.random()*100000), desde, turnoId:p.id });
+          });
+          registrarHistorial('Pasó a '+quienes.length+' empleado(s) al turno '+p.nombre+' desde '+desde);
+          await saveState(); showToast('Hecho — mira "Problemas a revisar"'); render();
+        });
       };
     });
     document.querySelectorAll('[data-quitar-dia]').forEach(btn=>{
@@ -2996,6 +3591,8 @@ function attachHandlers(){
     });
     document.querySelectorAll('[data-mover-sala]').forEach(sel=>{
       sel.onchange = async ()=>{
+        const em = empleadoById(sel.dataset.moverSala);
+        if(em && (em.cambiosSala||[]).length){ em.cambiosSala = []; delete em.salaPartida; }
         moverEmpleadoDeSala(sel.dataset.moverSala, sel.value);
         await saveState(); showToast('Empleado movido de sala'); render();
       };
@@ -3020,8 +3617,9 @@ function attachHandlers(){
       btn.onclick = async ()=>{
         const salaId = btn.dataset.anadirSala;
         const nombreInput = document.getElementById('nuevo-nombre-'+salaId);
-        agregarEmpleado(nombreInput.value.trim(), salaId);
-        await saveState(); showToast('Empleado añadido'); render();
+        const nuevo = agregarEmpleado(nombreInput.value.trim(), salaId, document.getElementById('nuevo-desde-'+salaId).value);
+        registrarHistorial('Dio de alta a '+nuevo.nombre+' en '+salaNombre(salaId)+' desde '+nuevo.fechaIngreso);
+        await saveState(); showToast('Añadido con '+plantillaById(nuevo.turnoId).nombre+', el turno que faltaba en la sala'); render();
       };
     });
     document.querySelectorAll('[data-anadir-varios]').forEach(btn=>{
@@ -3030,14 +3628,14 @@ function attachHandlers(){
         const texto = document.getElementById('nuevos-varios-'+salaId).value;
         const nombres = texto.split('\n').map(n=>n.trim()).filter(Boolean);
         if(nombres.length===0){ showToast('Escribe al menos un nombre'); return; }
-        nombres.forEach(n=>agregarEmpleado(n, salaId));
+        nombres.forEach(n=>agregarEmpleado(n, salaId, document.getElementById('nuevo-desde-'+salaId).value));
         await saveState(); showToast(nombres.length+' empleados añadidos'); render();
       };
     });
     document.querySelectorAll('[data-eliminar-emp]').forEach(btn=>{
       btn.onclick = ()=>{
         const emp = empleadoById(btn.dataset.eliminarEmp);
-        pedirConfirmacion('¿Eliminar a '+emp.nombre+'? Esto también borra su historial de vacaciones/bajas.', async ()=>{
+        pedirConfirmacion('¿Eliminar a '+emp.nombre+'? Se borra TODO su pasado del calendario. Úsalo solo si lo diste de alta por error; si se va de la empresa, usa "Deja la empresa".', async ()=>{
           const nombreEmp = emp.nombre;
           const huerfanas = eliminarEmpleado(btn.dataset.eliminarEmp);
           registrarHistorial('Eliminó a '+nombreEmp);
@@ -3063,7 +3661,7 @@ function attachHandlers(){
       };
     });
     document.querySelectorAll('[data-mover-sala]').forEach(sel=>{
-      sel.onchange = async ()=>{ moverEmpleadoDeSala(sel.dataset.moverSala, sel.value); await saveState(); showToast('Guardado'); render(); };
+      sel.onchange = async ()=>{ const em = empleadoById(sel.dataset.moverSala); em.cambiosSala = []; delete em.salaPartida; moverEmpleadoDeSala(em.id, sel.value); await saveState(); showToast('Guardado'); render(); };
     });
     document.querySelectorAll('[data-conocida-emp]').forEach(chk=>{
       chk.onchange = async ()=>{
@@ -3077,7 +3675,7 @@ function attachHandlers(){
     document.querySelectorAll('[data-eliminar-emp]').forEach(btn=>{
       btn.onclick = ()=>{
         const emp = empleadoById(btn.dataset.eliminarEmp);
-        pedirConfirmacion('¿Eliminar a '+emp.nombre+'?', async ()=>{
+        pedirConfirmacion('¿Borrar del todo a '+emp.nombre+'? Se pierde su pasado. Si se va de la empresa, usa "Deja la empresa".', async ()=>{
           const nombreEmp = emp.nombre;
           const huerfanas = eliminarEmpleado(btn.dataset.eliminarEmp);
           registrarHistorial('Eliminó al sustituto '+nombreEmp);
@@ -3106,8 +3704,8 @@ function attachHandlers(){
     });
     document.getElementById('btn-exportar-resumen-anual').onclick = ()=>{
       const filas = state.empleados.map(emp=>{
-        const vacacionesAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='vacaciones' && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
-        const bajasAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='baja' && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
+        const vacacionesAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='vacaciones' && !s.continuaDe && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
+        const bajasAnio = state.solicitudes.filter(s=>s.empleadoId===emp.id && s.tipo==='baja' && !s.continuaDe && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
         const vecesCubrio = state.solicitudes.filter(s=>s.sustitutoId===emp.id && s.coberturaTipo==='companero' && s.estado==='aprobada' && s.fechaInicio.startsWith(String(resumenAnualYear))).length;
         const compsPendientes = state.compensaciones.filter(c=>c.empleadoId===emp.id && c.estado==='pendiente');
         const diasPend = compsPendientes.filter(c=>c.tipo==='dias_extra').reduce((a,c)=>a+c.cantidad,0);
@@ -3168,10 +3766,62 @@ function attachHandlers(){
     document.getElementById('cfg-dias-periodo').onchange = async e=>{
       const n = Math.round(Number(e.target.value));
       if(!(n>=1 && n<=60)){ showToast('Pon un número de días entre 1 y 60'); e.target.value = state.config.diasPeriodo||12; return; }
-      state.config.diasPeriodo = n; DIAS_PERIODO = n;
+      state.config.diasPeriodo = n; refrescarDiasPeriodo();
       await saveState(); showToast('Periodo vacacional: '+n+' días'); render();
     };
-    document.getElementById('cfg-dias-laborables').onchange = async e=>{ state.config.diasLaborablesEsperados = Number(e.target.value); await saveState(); showToast('Guardado'); };
+    document.getElementById('btn-per-aplicar').onclick = async ()=>{
+      const n = Math.round(Number(document.getElementById('inp-per-dias').value));
+      const desde = document.getElementById('inp-per-desde').value;
+      if(!(n>=1 && n<=60)){ showToast('Pon un número de días entre 1 y 60'); return; }
+      if(!desde){ showToast('Elige desde qué fecha vale'); return; }
+      state.config.cambiosPeriodo = (state.config.cambiosPeriodo||[]).filter(x=>x.desde!==desde);
+      state.config.cambiosPeriodo.push({ id:'p'+Date.now()+Math.floor(Math.random()*1000), desde, dias:n });
+      refrescarDiasPeriodo(); registrarHistorial('Periodo vacacional de '+n+' días desde '+desde);
+      await saveState(); showToast('Periodo de '+n+' días desde '+desde); render();
+    };
+    document.querySelectorAll('[data-per-fecha],[data-per-dias]').forEach(el=>{
+      el.onchange = async ()=>{
+        const id = el.dataset.perFecha || el.dataset.perDias;
+        const x = (state.config.cambiosPeriodo||[]).find(y=>y.id===id); if(!x) return;
+        if(el.dataset.perFecha!==undefined){
+          if(!el.value || state.config.cambiosPeriodo.some(y=>y.id!==id && y.desde===el.value)){ el.value = x.desde; showToast('Fecha no válida o repetida'); return; }
+          x.desde = el.value;
+        } else {
+          const n = Math.round(Number(el.value)); if(!(n>=1 && n<=60)){ el.value = x.dias; showToast('Entre 1 y 60 días'); return; }
+          x.dias = n;
+        }
+        refrescarDiasPeriodo(); registrarHistorial('Corrigió un cambio del periodo vacacional ('+x.desde+': '+x.dias+' días)');
+        await saveState(); showToast('Corregido'); render();
+      };
+    });
+    document.querySelectorAll('[data-per-borrar]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const x = (state.config.cambiosPeriodo||[]).find(y=>y.id===btn.dataset.perBorrar); if(!x) return;
+        pedirConfirmacion('¿Quitar el cambio del periodo vacacional que empieza el '+x.desde+' ('+x.dias+' días)?', async ()=>{
+          state.config.cambiosPeriodo = state.config.cambiosPeriodo.filter(y=>y.id!==x.id); refrescarDiasPeriodo();
+          registrarHistorial('Quitó un cambio del periodo vacacional (desde '+x.desde+')');
+          await saveState(); showToast('Cambio quitado'); render();
+        });
+      };
+    });
+    const guardarRegla = (el, max, poner)=>{ el.onchange = async ()=>{
+      const n = Math.round(Number(el.value)); if(!(n>=1 && n<=max)){ showToast('Pon un número entre 1 y '+max); render(); return; }
+      poner(n); registrarHistorial('Cambió los días de trabajo o periodos al año'); await saveState(); showToast('Guardado'); render();
+    }; };
+    const regla = a=>state.config.reglasAnio.find(x=>x.anio===Number(a));
+    guardarRegla(document.getElementById('cfg-dias-laborables'), 366, n=>{ state.config.diasLaborablesEsperados = n; });
+    guardarRegla(document.getElementById('cfg-periodos-anio'), 6, n=>{ state.config.periodosAnio = n; });
+    document.querySelectorAll('[data-regla-dias]').forEach(el=>guardarRegla(el, 366, n=>{ regla(el.dataset.reglaDias).dias = n; }));
+    document.querySelectorAll('[data-regla-periodos]').forEach(el=>guardarRegla(el, 6, n=>{ regla(el.dataset.reglaPeriodos).periodos = n; }));
+    document.querySelectorAll('[data-regla-borrar]').forEach(btn=>{ btn.onclick = ()=>pedirConfirmacion('¿Quitar el cambio que empieza en '+btn.dataset.reglaBorrar+'?', async ()=>{
+      state.config.reglasAnio = state.config.reglasAnio.filter(x=>x.anio!==Number(btn.dataset.reglaBorrar)); registrarHistorial('Quitó el cambio anual de '+btn.dataset.reglaBorrar); await saveState(); showToast('Quitado'); render(); }); });
+    document.getElementById('btn-regla-anadir').onclick = async ()=>{
+      const a = Math.round(Number(document.getElementById('inp-regla-anio').value));
+      if(!(a>=2020 && a<=2100)){ showToast('Pon un año correcto'); return; }
+      if(regla(a)){ showToast('Ese año ya está en la lista'); return; }
+      state.config.reglasAnio.push(Object.assign({ anio:a }, reglaAnio(a)));
+      registrarHistorial('Añadió un cambio de días de trabajo desde '+a); await saveState(); showToast('Añadido: ahora pon los números de '+a); render();
+    };
     cargarAdmins();
     document.getElementById('btn-anadir-admin').onclick = crearAdministrador;
     document.getElementById('btn-cambiar-mi-pass').onclick = cambiarMiPassword;
@@ -3205,22 +3855,17 @@ function attachHandlers(){
         });
       }catch(err){ showToast('No se pudo leer el archivo'); }
     };
-    document.getElementById('btn-cargar-reales').onclick = ()=>{
+    const btnReales = document.getElementById('btn-cargar-reales');
+    if(btnReales) btnReales.onclick = ()=>{
       elegirArchivoJSON(async (datos)=>{
         if(!datos.salas) throw new Error('formato');
         cargarNombresReales(datos); await saveState(); showToast('Plantilla real cargada'); render();
       });
     };
-    document.getElementById('btn-cargar-fichas').onclick = ()=>{
-      elegirArchivoJSON(async (datos)=>{
-        if(!datos.fichas) throw new Error('formato');
-        const n = cargarFichasPersonales(datos); await saveState(); showToast(n+' fichas cargadas'); render();
-      });
-    };
     document.getElementById('btn-reset').onclick = ()=>{
       pedirConfirmacion('¿Seguro? Se borrarán todos los datos.', async ()=>{
         const nombreAdmin = session.adminNombre;
-        state = seedState();
+        state = seedState(); sembrarSustitutoInicial(state); normalizarEstado();
         registrarHistorial(nombreAdmin+' borró todos los datos y empezó de cero');
         await saveState(); render();
       });
